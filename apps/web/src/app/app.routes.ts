@@ -1,0 +1,50 @@
+import { Route } from '@angular/router';
+import { authGuard, guestGuard } from './core/auth/guards';
+
+/** Todas as rotas são lazy (loadComponent / loadChildren). */
+export const appRoutes: Route[] = [
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    title: 'Entrar — Requisição de Investimento',
+    loadComponent: () => import('./features/auth/pages/login.page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'esqueci-senha',
+    title: 'Recuperar senha — Requisição de Investimento',
+    loadComponent: () => import('./features/auth/pages/forgot-password.page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: 'definir-senha',
+    title: 'Definir senha — Requisição de Investimento',
+    loadComponent: () => import('./features/auth/pages/set-password.page').then((m) => m.SetPasswordPage),
+  },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'solicitacoes' },
+      {
+        path: 'solicitacoes',
+        loadChildren: () => import('./features/requests/requests.routes').then((m) => m.requestsRoutes),
+      },
+      {
+        path: 'aprovacoes',
+        title: 'Aprovações pendentes — Requisição de Investimento',
+        loadComponent: () => import('./features/approvals/pages/approvals.page').then((m) => m.ApprovalsPage),
+      },
+      {
+        path: 'configuracoes',
+        loadChildren: () => import('./features/settings/settings.routes').then((m) => m.settingsRoutes),
+      },
+      {
+        path: 'acesso-negado',
+        title: 'Acesso negado — Requisição de Investimento',
+        loadComponent: () => import('./core/layout/access-denied.page').then((m) => m.AccessDeniedPage),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];
+

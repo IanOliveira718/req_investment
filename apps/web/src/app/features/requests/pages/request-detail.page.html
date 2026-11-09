@@ -1,0 +1,103 @@
+@if (detail.isLoading() && !detail.hasValue()) {
+  <p aria-busy="true">Carregando solicitação…</p>
+} @else if (detail.error()) {
+  <section class="card empty-state">
+    <h1>Solicitação não encontrada</h1>
+    <p>Ela não existe ou você não tem acesso a ela.</p>
+    <a routerLink="/solicitacoes" class="btn btn--primary">Voltar</a>
+  </section>
+} @else if (detail.value(); as view) {
+  @let request = view.request;
+  <header class="page-header">
+    <div>
+      <h1>{{ request.code }} <app-status-badge [status]="request.status" /></h1>
+      <p>Criada em {{ request.createdAt | dateTimeBr }} por {{ request.requester.name }}</p>
+    </div>
+    <div class="actions">
+      @if (request.permissions.canEdit && !isEditing()) {
+        <button type="button" class="btn btn--secondary" (click)="isEditing.set(true)">Editar dados</button>
+      }
+      @if (request.permissions.canCancel) {
+        <button type="button" class="btn btn--secondary" (click)="openCancelDialog()" [disabled]="isBusy()">Cancelar solicitação</button>
+      }
+    </div>
+  </header>
+
+  @if (actionError()) {
+    <div class="alert alert--error" role="alert">{{ actionError() }}</div>
+  }
+
+  @if (isEditing()) {
+    <div class="alert alert--info">
+      Modo de edição da Controladoria: as alterações ficam registradas no histórico e o solicitante é avisado por e-mail.
+    </div>
+    @if (formOptions.value(); as options) {
+      @if (editInitialValue(); as initial) {
+        <app-request-form
+          [options]="options"
+          [initialValue]="initial"
+          [requesterName]="request.requester.name"
+          submitLabel="Salvar alterações"
+          [isSubmitting]="isBusy()"
+          (submitted)="saveEdit($event)"
+          (canceled)="isEditing.set(false)"
+        />
+      }
+    } @else {
+      <p aria-busy="true">Carregando formulário…</p>
+    }
+  } @else {
+    <div class="detail-layout">
+      <div>
+        <app-request-view [request]="request" />
+        <section class="card" aria-labelledby="history-title">
+          <h2 id="history-title">Histórico de alterações</h2>
+          <app-request-history [entries]="view.history" />
+        </section>
+      </div>
+      <aside>
+        @for (step of decidableSteps(); track step.id) {
+          <section class="card decision" aria-labelledby="decision-title">
+            <h2 id="decision-title">Sua decisão — {{ step.stage === 'CONTROLADORIA' ? 'Controladoria' : step.area.name }}</h2>
+            @if (step.stage === 'CONTROLADORIA') {
+              <p class="field__hint">Se necessário, use “Editar dados” antes de aprovar.</p>
+            }
+            <div class="field">
+              <label [for]="'comment-' + step.id">Comentário (obrigatório para rejeitar)</label>
+              <textarea
+                [id]="'comment-' + step.id"
+                [formField]="commentsForm.decision"
+                [attr.aria-invalid]="!!commentError()"
+                [attr.aria-describedby]="'comment-error-' + step.id"
+              ></textarea>
+              @if (commentError()) {
+                <p class="field-error" [id]="'comment-error-' + step.id">{{ commentError() }}</p>
+              }
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn--danger" (click)="decide(step.area.id, 'REJECT')" [disabled]="isBusy()">Rejeitar</button>
+              <button type="button" class="btn btn--success" (click)="decide(step.area.id, 'APPROVE')" [disabled]="isBusy()">Aprovar</button>
+            </div>
+          </section>
+        }
+        <section class="card" aria-labelledby="timeline-title">
+          <h2 id="timeline-title">Etapas de aprovação</h2>
+          <app-approval-timeline [steps]="request.steps" />
+        </section>
+      </aside>
+    </div>
+  }
+
+  <dialog #cancelDialog aria-labelledby="cancel-title">
+    <h2 id="cancel-title">Cancelar solicitação?</h2>
+    <p>A solicitação {{ request.code }} será encerrada e a Controladoria será avisada. Esta ação não pode ser desfeita.</p>
+    <div class="field">
+      <label for="cancel-comment">Motivo (opcional)</label>
+      <textarea id="cancel-comment" class="textarea--small" [formField]="commentsForm.cancel"></textarea>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn--secondary" (click)="closeCancelDialog()">Voltar</button>
+      <button type="button" class="btn btn--danger" (click)="confirmCancel()">Cancelar solicitação</button>
+    </div>
+  </dialog>
+}

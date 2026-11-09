@@ -1,0 +1,289 @@
+<form class="request-layout" (submit)="onSubmit($event)" novalidate>
+  <div class="request-main">
+    @if (showErrorSummary() && requestForm().errorSummary().length > 0) {
+      <div class="alert alert--error" role="alert" tabindex="-1">
+        <strong>Revise os campos obrigatórios antes de enviar:</strong>
+        <ul>
+          @for (error of requestForm().errorSummary(); track $index) {
+            <li><a href="#" (click)="focusError($event, error)">@if (errorLabel(error); as fieldLabel) {<strong>{{ fieldLabel }}:</strong> }{{ error.message }}</a></li>
+          }
+        </ul>
+      </div>
+    }
+
+    <!-- 1. Cabeçalho: identificação da solicitação (faixa horizontal) -->
+    <section aria-labelledby="sec-header">
+      <h2 id="sec-header" class="visually-hidden">Identificação da solicitação</h2>
+      <div class="header-band">
+        <div class="field">
+          <label for="directorateId">Diretoria<span class="required-mark" aria-hidden="true">*</span></label>
+          <select id="directorateId" [formField]="requestForm.directorateId" [attr.aria-invalid]="isInvalid(requestForm.directorateId())" aria-describedby="directorateId-error">
+            <option value="">Selecione…</option>
+            @for (directorate of options().directorates; track directorate.id) {
+              <option [value]="directorate.id">{{ directorate.name }}</option>
+            }
+          </select>
+          <app-field-error [errors]="requestForm.directorateId().errors()" [show]="requestForm.directorateId().touched()" errorId="directorateId-error" />
+        </div>
+        <div class="field">
+          <label for="areaId">Área<span class="required-mark" aria-hidden="true">*</span></label>
+          <select id="areaId" [formField]="requestForm.areaId" [attr.aria-invalid]="isInvalid(requestForm.areaId())" aria-describedby="areaId-error">
+            <option value="">{{ model().directorateId ? 'Selecione…' : 'Selecione a diretoria' }}</option>
+            @for (area of filteredAreas(); track area.id) {
+              <option [value]="area.id">{{ area.name }}</option>
+            }
+          </select>
+          <app-field-error [errors]="requestForm.areaId().errors()" [show]="requestForm.areaId().touched()" errorId="areaId-error" />
+        </div>
+        <div class="field">
+          <label for="costCenterId">Centro de Custo<span class="required-mark" aria-hidden="true">*</span></label>
+          <select id="costCenterId" [formField]="requestForm.costCenterId" [attr.aria-invalid]="isInvalid(requestForm.costCenterId())" aria-describedby="costCenterId-error">
+            <option value="">{{ model().areaId ? 'Selecione…' : 'Selecione a área' }}</option>
+            @for (costCenter of filteredCostCenters(); track costCenter.id) {
+              <option [value]="costCenter.id">{{ costCenter.code }} — {{ costCenter.name }}</option>
+            }
+          </select>
+          <app-field-error [errors]="requestForm.costCenterId().errors()" [show]="requestForm.costCenterId().touched()" errorId="costCenterId-error" />
+        </div>
+        <div class="field">
+          <label for="requester">Solicitante</label>
+          <input id="requester" type="text" [value]="requesterName()" readonly />
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Descrição do investimento -->
+    <section class="card" aria-labelledby="sec-description">
+      <h2 id="sec-description">Descrição do Investimento</h2>
+      <div class="form-grid">
+        <div class="field col-4">
+          <app-yes-no
+            label="Consta Orçamento 2026?"
+            [formField]="requestForm.isInBudget2026"
+            describedBy="isInBudget2026-error"
+          />
+          <app-field-error [errors]="requestForm.isInBudget2026().errors()" [show]="requestForm.isInBudget2026().touched()" errorId="isInBudget2026-error" />
+        </div>
+        <div class="field col-8">
+          <label for="investmentCharacteristic">Característica do Investimento<span class="required-mark" aria-hidden="true">*</span></label>
+          <select id="investmentCharacteristic" [formField]="requestForm.investmentCharacteristic" [attr.aria-invalid]="isInvalid(requestForm.investmentCharacteristic())" aria-describedby="investmentCharacteristic-error">
+            <option value="">Selecione…</option>
+            @for (option of options().lookups.INVESTMENT_CHARACTERISTIC; track option) {
+              <option [value]="option">{{ option }}</option>
+            }
+          </select>
+          <app-field-error [errors]="requestForm.investmentCharacteristic().errors()" [show]="requestForm.investmentCharacteristic().touched()" errorId="investmentCharacteristic-error" />
+        </div>
+        <div class="field col-12">
+          <app-checkbox-group
+            label="Indicadores de Retorno Esperado"
+            [options]="options().lookups.RETURN_INDICATOR"
+            [formField]="requestForm.returnIndicators"
+            describedBy="returnIndicators-error"
+          />
+          <app-field-error [errors]="requestForm.returnIndicators().errors()" [show]="requestForm.returnIndicators().touched()" errorId="returnIndicators-error" />
+        </div>
+      </div>
+      <h3 class="subheading">Validações necessárias</h3>
+      <div class="validations-grid">
+        @for (field of validationFields; track field) {
+          <div class="field">
+            <app-yes-no
+              [label]="'Necessita validação ' + validationLabels[fieldToKey[field]] + '?'"
+              [formField]="requestForm.validations[field]"
+              [describedBy]="'validation-' + field + '-error'"
+            />
+            <app-field-error [errors]="requestForm.validations[field]().errors()" [show]="requestForm.validations[field]().touched()" [errorId]="'validation-' + field + '-error'" />
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- 2.1 Estrutura condicional -->
+    @if (model().isInBudget2026 === false) {
+      <section class="card" aria-labelledby="sec-characterization">
+        <h2 id="sec-characterization">Caracterização do Investimento</h2>
+        <fieldset>
+          <legend class="field__label">Itens solicitados (até {{ maxLines }})</legend>
+          <div class="lines">
+            @for (item of model().items; track $index; let index = $index) {
+              <div class="line">
+                <div class="field line__qty">
+                  <label [for]="'item-qty-' + index">Quantidade</label>
+                  <input type="number" [id]="'item-qty-' + index" [formField]="requestForm.items[index].quantity" [attr.aria-describedby]="'item-qty-' + index + '-error'" />
+                  <app-field-error [errors]="requestForm.items[index].quantity().errors()" [show]="requestForm.items[index].quantity().touched()" [errorId]="'item-qty-' + index + '-error'" />
+                </div>
+                <div class="field line__desc">
+                  <label [for]="'item-desc-' + index">Descrição do item {{ index + 1 }}</label>
+                  <input type="text" [id]="'item-desc-' + index" [formField]="requestForm.items[index].description" [attr.aria-describedby]="'item-desc-' + index + '-error'" />
+                  <app-field-error [errors]="requestForm.items[index].description().errors()" [show]="requestForm.items[index].description().touched()" [errorId]="'item-desc-' + index + '-error'" />
+                </div>
+                @if (model().items.length > 1) {
+                  <button type="button" class="btn btn--link line__remove" (click)="removeItem(index)" [attr.aria-label]="'Remover item ' + (index + 1)">Remover</button>
+                }
+              </div>
+            }
+          </div>
+          <button type="button" class="btn btn--secondary btn--small" (click)="addItem()" [disabled]="model().items.length >= maxLines">+ Adicionar item</button>
+          <app-field-error [errors]="requestForm.items().errors()" [show]="requestForm.items().touched()" errorId="items-error" />
+        </fieldset>
+
+        <div class="form-grid spaced">
+          <div class="field col-3">
+            <app-yes-no label="Projeto Novo?" [formField]="requestForm.isNewProject" describedBy="isNewProject-error" />
+            <app-field-error [errors]="requestForm.isNewProject().errors()" [show]="requestForm.isNewProject().touched()" errorId="isNewProject-error" />
+          </div>
+          <div class="field col-6">
+            <label for="projectName">Nome do Projeto@if (model().isNewProject) {<span class="required-mark" aria-hidden="true">*</span>}</label>
+            <input id="projectName" type="text" [formField]="requestForm.projectName" aria-describedby="projectName-error" />
+            <app-field-error [errors]="requestForm.projectName().errors()" [show]="requestForm.projectName().touched()" errorId="projectName-error" />
+          </div>
+          <div class="field col-3">
+            <label for="accountingItem">Item Contábil<span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="accountingItem" type="text" [formField]="requestForm.accountingItem" aria-describedby="accountingItem-error" />
+            <app-field-error [errors]="requestForm.accountingItem().errors()" [show]="requestForm.accountingItem().touched()" errorId="accountingItem-error" />
+          </div>
+          <div class="field col-4">
+            <label for="projectEndEstimate">Estimativa Fim Projeto<span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="projectEndEstimate" type="date" [formField]="requestForm.projectEndEstimate" aria-describedby="projectEndEstimate-error" />
+            <app-field-error [errors]="requestForm.projectEndEstimate().errors()" [show]="requestForm.projectEndEstimate().touched()" errorId="projectEndEstimate-error" />
+          </div>
+          <div class="field col-4">
+            <label for="spendEstimate">Estimativa de Gasto<span class="required-mark" aria-hidden="true">*</span></label>
+            <app-currency-input inputId="spendEstimate" describedBy="spendEstimate-error" [formField]="requestForm.spendEstimate" />
+            <app-field-error [errors]="requestForm.spendEstimate().errors()" [show]="requestForm.spendEstimate().touched()" errorId="spendEstimate-error" />
+          </div>
+          <div class="field col-4">
+            <label for="assetDescription">Selecione Descrição do Bem<span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="assetDescription" [formField]="requestForm.assetDescription" aria-describedby="assetDescription-error">
+              <option value="">Selecione…</option>
+              @for (option of options().lookups.ASSET_DESCRIPTION; track option) {
+                <option [value]="option">{{ option }}</option>
+              }
+            </select>
+            <app-field-error [errors]="requestForm.assetDescription().errors()" [show]="requestForm.assetDescription().touched()" errorId="assetDescription-error" />
+          </div>
+          <div class="field col-12">
+            <label for="justification">
+              Justifique o objetivo da requisição do gasto com investimento (melhoria, sua necessidade e/ou motivação tecnológica)<span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <textarea id="justification" rows="7" [formField]="requestForm.justification" aria-describedby="justification-error"></textarea>
+            <app-field-error [errors]="requestForm.justification().errors()" [show]="requestForm.justification().touched()" errorId="justification-error" />
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (model().isInBudget2026 === true) {
+      <section class="card" aria-labelledby="sec-order">
+        <h2 id="sec-order">Pedido Orçamentário</h2>
+        <fieldset>
+          <legend class="field__label">Pedidos (até {{ maxLines }})</legend>
+          <div class="lines">
+            @for (order of model().orders; track $index; let index = $index) {
+              <div class="line line--order">
+                <div class="field">
+                  <label [for]="'order-desc-' + index">Selecione a Descrição do Pedido {{ index + 1 }}</label>
+                  <select [id]="'order-desc-' + index" [formField]="requestForm.orders[index].description" [attr.aria-describedby]="'order-desc-' + index + '-error'">
+                    <option value="">Selecione…</option>
+                    @for (option of options().lookups.ORDER_DESCRIPTION; track option) {
+                      <option [value]="option">{{ option }}</option>
+                    }
+                  </select>
+                  <app-field-error [errors]="requestForm.orders[index].description().errors()" [show]="requestForm.orders[index].description().touched()" [errorId]="'order-desc-' + index + '-error'" />
+                </div>
+                <div class="field">
+                  <label [for]="'order-detail-' + index">Detalhamento do pedido {{ index + 1 }}</label>
+                  <textarea class="textarea--small" [id]="'order-detail-' + index" [formField]="requestForm.orders[index].detail" [attr.aria-describedby]="'order-detail-' + index + '-error'"></textarea>
+                  <app-field-error [errors]="requestForm.orders[index].detail().errors()" [show]="requestForm.orders[index].detail().touched()" [errorId]="'order-detail-' + index + '-error'" />
+                </div>
+                @if (model().orders.length > 1) {
+                  <button type="button" class="btn btn--link line__remove" (click)="removeOrder(index)" [attr.aria-label]="'Remover pedido ' + (index + 1)">Remover</button>
+                }
+              </div>
+            }
+          </div>
+          <button type="button" class="btn btn--secondary btn--small" (click)="addOrder()" [disabled]="model().orders.length >= maxLines">+ Adicionar pedido</button>
+          <app-field-error [errors]="requestForm.orders().errors()" [show]="requestForm.orders().touched()" errorId="orders-error" />
+        </fieldset>
+
+        <div class="form-grid spaced">
+          <div class="field col-3">
+            <app-yes-no label="Projeto Novo?" [formField]="requestForm.isNewProject" describedBy="isNewProject-error" />
+            <app-field-error [errors]="requestForm.isNewProject().errors()" [show]="requestForm.isNewProject().touched()" errorId="isNewProject-error" />
+          </div>
+          <div class="field col-6">
+            <label for="projectName">Nome Projeto@if (model().isNewProject) {<span class="required-mark" aria-hidden="true">*</span>}</label>
+            <input id="projectName" type="text" [formField]="requestForm.projectName" aria-describedby="projectName-error" />
+            <app-field-error [errors]="requestForm.projectName().errors()" [show]="requestForm.projectName().touched()" errorId="projectName-error" />
+          </div>
+          <div class="field col-3">
+            <label for="accountingItem">Item Contábil<span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="accountingItem" type="text" [formField]="requestForm.accountingItem" aria-describedby="accountingItem-error" />
+            <app-field-error [errors]="requestForm.accountingItem().errors()" [show]="requestForm.accountingItem().touched()" errorId="accountingItem-error" />
+          </div>
+          <div class="field col-4">
+            <label for="assetDescription">Descrição do Bem<span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="assetDescription" [formField]="requestForm.assetDescription" aria-describedby="assetDescription-error">
+              <option value="">Selecione…</option>
+              @for (option of options().lookups.ASSET_DESCRIPTION; track option) {
+                <option [value]="option">{{ option }}</option>
+              }
+            </select>
+            <app-field-error [errors]="requestForm.assetDescription().errors()" [show]="requestForm.assetDescription().touched()" errorId="assetDescription-error" />
+          </div>
+          <div class="field col-4">
+            <label for="budgetedSpendEstimate">Estimativa de Gasto Orçamentário<span class="required-mark" aria-hidden="true">*</span></label>
+            <app-currency-input inputId="budgetedSpendEstimate" describedBy="budgetedSpendEstimate-error" [formField]="requestForm.budgetedSpendEstimate" />
+            <app-field-error [errors]="requestForm.budgetedSpendEstimate().errors()" [show]="requestForm.budgetedSpendEstimate().touched()" errorId="budgetedSpendEstimate-error" />
+          </div>
+          <div class="field col-4">
+            <label for="currentSpendEstimate">Estimativa de Gasto Atual<span class="required-mark" aria-hidden="true">*</span></label>
+            <app-currency-input inputId="currentSpendEstimate" describedBy="currentSpendEstimate-error currentSpendEstimate-diff" [formField]="requestForm.currentSpendEstimate" />
+            <app-field-error [errors]="requestForm.currentSpendEstimate().errors()" [show]="requestForm.currentSpendEstimate().touched()" errorId="currentSpendEstimate-error" />
+            @if (budgetDifference(); as difference) {
+              <span id="currentSpendEstimate-diff" class="field__hint" [class.over-budget]="difference.isOverBudget">
+                Diferença: {{ difference.amount | brl }}{{ difference.percent !== null ? ' (' + difference.percent + '%)' : '' }}
+              </span>
+            }
+          </div>
+          <div class="field col-12">
+            <label for="observations">Observações</label>
+            <textarea id="observations" rows="6" [formField]="requestForm.observations"></textarea>
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (model().isInBudget2026 === null) {
+      <p class="alert alert--info">Responda <strong>“Consta Orçamento 2026?”</strong> para exibir os campos do investimento.</p>
+    }
+
+    <div class="actions">
+      <button type="button" class="btn btn--secondary" (click)="canceled.emit()">Cancelar</button>
+      <button type="submit" class="btn btn--primary" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Enviando…' : submitLabel() }}
+      </button>
+    </div>
+  </div>
+
+  <aside class="request-aside" aria-labelledby="flow-title">
+    <div class="card">
+      <h2 id="flow-title">Fluxo de aprovação previsto</h2>
+      <ol class="flow">
+        <li><strong>Controladoria</strong><span class="text-muted">Analisa, pode ajustar e aprovar</span></li>
+        @for (step of expectedFlow(); track step.label) {
+          <li [class.flow__missing]="!step.areaName">
+            <strong>{{ step.areaName ?? step.label }}</strong>
+            <span class="text-muted">
+              {{ step.areaName ? 'Validação ' + step.label : 'Nenhuma área configurada para esta validação' }}
+            </span>
+          </li>
+        }
+      </ol>
+      @if (expectedFlow().length > 1) {
+        <p class="field__hint">As áreas validadoras aprovam em paralelo após a Controladoria.</p>
+      }
+    </div>
+  </aside>
+</form>

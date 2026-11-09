@@ -1,0 +1,123 @@
+<section class="card">
+  <div class="toolbar">
+    <form (submit)="search($event)" role="search">
+      <label for="user-search" class="visually-hidden">Buscar por nome ou e-mail</label>
+      <input id="user-search" type="search" placeholder="Buscar por nome ou e-mail" [formField]="searchForm.search" />
+      <button type="submit" class="btn btn--secondary">Buscar</button>
+    </form>
+    @if (session.canAdminEdit()) {
+      <button type="button" class="btn btn--primary" (click)="openCreate()">Novo usuário</button>
+    }
+  </div>
+
+  <div class="table-wrapper">
+    <table class="table table--stack">
+      <caption class="visually-hidden">Usuários</caption>
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">E-mail</th>
+          <th scope="col">Perfil</th>
+          <th scope="col">Áreas</th>
+          <th scope="col">Situação</th>
+          <th scope="col"><span class="visually-hidden">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users(); track user.id) {
+          <tr>
+            <td data-label="Nome">{{ user.name }}</td>
+            <td data-label="E-mail">{{ user.email }}</td>
+            <td data-label="Perfil">
+              {{ roleLabels[user.adminRole] }}
+              @if (user.adminRole === 'VIEWER') {
+                <br /><span class="text-muted">{{ user.adminRoleExpiresAt ? 'até ' + (user.adminRoleExpiresAt | dateTimeBr) : 'definitivo' }}</span>
+              }
+            </td>
+            <td data-label="Áreas">{{ areaList(user) }}</td>
+            <td data-label="Situação">
+              {{ user.isActive ? 'Ativo' : 'Inativo' }}
+              @if (!user.hasPassword) { <br /><span class="text-muted">convite pendente</span> }
+            </td>
+            <td data-label="Ações">
+              <div class="actions">
+                <button type="button" class="btn btn--link" (click)="openHistory(user)">Histórico</button>
+                @if (session.canAdminEdit()) {
+                  <button type="button" class="btn btn--link" (click)="openEdit(user)">Editar</button>
+                  @if (user.isActive) {
+                    <button type="button" class="btn btn--link" (click)="resendInvite(user)">{{ user.hasPassword ? 'Enviar redefinição' : 'Reenviar convite' }}</button>
+                  }
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (nextCursor()) {
+    <div class="actions load-more">
+      <button type="button" class="btn btn--secondary" (click)="load(false)" [disabled]="isLoading()">Carregar mais</button>
+    </div>
+  }
+</section>
+
+<dialog #editorDialog aria-labelledby="user-editor-title">
+  <h2 id="user-editor-title">{{ editingUser() ? 'Editar usuário' : 'Novo usuário' }}</h2>
+  @if (editorErrors().length) {
+    <div class="alert alert--error" role="alert">
+      <ul>
+        @for (message of editorErrors(); track message) {
+          <li>{{ message }}</li>
+        }
+      </ul>
+    </div>
+  }
+  <form class="stack" (submit)="save($event)" novalidate>
+    <div class="field">
+      <label for="user-name">Nome completo<span class="required-mark" aria-hidden="true">*</span></label>
+      <input id="user-name" type="text" [formField]="editorForm.name" />
+    </div>
+    <div class="field">
+      <label for="user-email">E-mail<span class="required-mark" aria-hidden="true">*</span></label>
+      <input id="user-email" type="email" [formField]="editorForm.email" />
+      @if (!editingUser()) {
+        <span class="field__hint">O usuário receberá um convite para definir a senha.</span>
+      }
+    </div>
+    <div class="field">
+      <label for="user-role">Perfil de acesso</label>
+      <select id="user-role" [formField]="editorForm.adminRole">
+        @for (role of roles; track role) {
+          <option [value]="role">{{ roleLabels[role] }}</option>
+        }
+      </select>
+      <span class="field__hint">Admins de edição gerenciam cadastros; admins de visualização apenas consultam.</span>
+    </div>
+    @if (editor().adminRole === 'VIEWER') {
+      <div class="field">
+        <label for="user-expiry">Acesso de visualização válido até</label>
+        <input id="user-expiry" type="datetime-local" [formField]="editorForm.adminRoleExpiresAt" />
+        <span class="field__hint">Deixe em branco para acesso definitivo.</span>
+      </div>
+    }
+    <app-checkbox-group label="Áreas (responsável por aprovações)" [isMarkedRequired]="false" [options]="areaNames()" [formField]="editorForm.areaNames" />
+    @if (editingUser()) {
+      <label class="checkbox"><input type="checkbox" [formField]="editorForm.isActive" /> Usuário ativo</label>
+    }
+    <div class="actions">
+      <button type="button" class="btn btn--secondary" (click)="closeEditor()">Cancelar</button>
+      <button type="submit" class="btn btn--primary" [disabled]="isSaving()">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #historyDialog aria-labelledby="user-history-title">
+  <h2 id="user-history-title">Histórico de alterações — {{ historyUser()?.name }}</h2>
+  <div class="history">
+    <app-audit-entries [entries]="history()" />
+  </div>
+  <div class="actions">
+    <button type="button" class="btn btn--secondary" (click)="closeHistory()">Fechar</button>
+  </div>
+</dialog>
