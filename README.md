@@ -20,6 +20,13 @@ pnpm db:start                 # Postgres embutido (sem Docker), porta 5433; deix
 docker compose up -d          # Postgres + Redis + Mailpit (preencha REDIS_URL e EMAIL_DRIVER=smtp se quiser usá-los)
 ```
 
+**Atalho no Windows:** depois do `pnpm install`, do `.env` e do seed (abaixo), o sistema inteiro liga e desliga com um comando. O `pnpm start` sobe Postgres, migrations pendentes, API, worker e web em segundo plano, com logs em `tmp/logs/`.
+
+```bash
+pnpm start
+pnpm stop
+```
+
 Schema e dados de demonstração:
 
 ```bash

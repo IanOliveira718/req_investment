@@ -3,6 +3,8 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/start.ps1",
+    "stop": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/stop.ps1",
     "db:start": "node tools/dev-db.mjs",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
