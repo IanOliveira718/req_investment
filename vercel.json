@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm nx build web",
+  "outputDirectory": "dist/apps/web/browser",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://req-investment.onrender.com/api/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
