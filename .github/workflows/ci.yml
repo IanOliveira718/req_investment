@@ -23,6 +23,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Falha cedo se alguma dependência (direta ou indireta) tiver vulnerabilidade conhecida (ADR 0008).
+      - run: pnpm audit:deps
       - run: pnpm prisma generate
       - uses: nrwl/nx-set-shas@v4
       # lint → typecheck → testes → build (somente o que foi afetado)
@@ -30,7 +32,6 @@ jobs:
       - run: pnpm nx affected -t typecheck
       - run: pnpm nx affected -t test
       - run: pnpm nx affected -t build
-      - run: pnpm audit --audit-level=high
 
   migrations:
     runs-on: ubuntu-latest
