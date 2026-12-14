@@ -6,17 +6,17 @@ export const appRoutes: Route[] = [
   {
     path: 'login',
     canActivate: [guestGuard],
-    title: 'Entrar — Requisição de Investimento',
+    title: 'Entrar — Portal de Controladoria e Financeiro',
     loadComponent: () => import('./features/auth/pages/login.page').then((m) => m.LoginPage),
   },
   {
     path: 'esqueci-senha',
-    title: 'Recuperar senha — Requisição de Investimento',
+    title: 'Recuperar senha — Portal de Controladoria e Financeiro',
     loadComponent: () => import('./features/auth/pages/forgot-password.page').then((m) => m.ForgotPasswordPage),
   },
   {
     path: 'definir-senha',
-    title: 'Definir senha — Requisição de Investimento',
+    title: 'Definir senha — Portal de Controladoria e Financeiro',
     loadComponent: () => import('./features/auth/pages/set-password.page').then((m) => m.SetPasswordPage),
   },
   {
@@ -31,7 +31,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'aprovacoes',
-        title: 'Aprovações pendentes — Requisição de Investimento',
+        title: 'Aprovações pendentes — Portal de Controladoria e Financeiro',
         loadComponent: () => import('./features/approvals/pages/approvals.page').then((m) => m.ApprovalsPage),
       },
       {
@@ -40,7 +40,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'acesso-negado',
-        title: 'Acesso negado — Requisição de Investimento',
+        title: 'Acesso negado — Portal de Controladoria e Financeiro',
         loadComponent: () => import('./core/layout/access-denied.page').then((m) => m.AccessDeniedPage),
       },
     ],

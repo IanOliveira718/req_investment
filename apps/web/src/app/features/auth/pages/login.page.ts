@@ -13,7 +13,7 @@ import { TurnstileWidget } from '../../../shared/components/turnstile-widget';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-card">
-      <h1>Requisição de Investimento</h1>
+      <h1>Portal de Controladoria e Financeiro</h1>
       <p class="lead">Entre com seu e-mail corporativo.</p>
       @if (errorMessage()) {
         <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>

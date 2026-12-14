@@ -1,4 +1,4 @@
-// Schema do sistema de Requisição de Investimento.
+// Schema do Portal de Controladoria e Financeiro (inclui a Requisição de Investimento).
 // Convenções: models em PascalCase, tabelas/colunas em snake_case, PK UUID v7, datas em timestamptz (UTC).
 
 generator client {
