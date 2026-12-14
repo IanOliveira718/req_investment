@@ -1,7 +1,7 @@
 import { Money } from '@reqinv/br-utils';
 import { FieldChange, INVESTMENT_REQUEST_STATUS_LABELS, InvestmentRequestStatus } from '@reqinv/contracts';
 
-const SYSTEM_NAME = 'Requisição de Investimento';
+const SYSTEM_NAME = 'Portal de Controladoria e Financeiro';
 const BRAND_COLOR = '#0f4c81';
 
 export interface RequestSummary {

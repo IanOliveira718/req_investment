@@ -20,7 +20,7 @@ import { SessionStore } from '../auth/session.store';
       >
         <span aria-hidden="true">☰</span><span class="visually-hidden">Abrir menu</span>
       </button>
-      <a routerLink="/" class="brand">Requisição de Investimento</a>
+      <a routerLink="/" class="brand">Portal de Controladoria e Financeiro</a>
       <div class="user">
         <span class="user__name">{{ session.me()?.name }}</span>
         <button type="button" class="btn btn--secondary btn--small" (click)="logout()">Sair</button>

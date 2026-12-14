@@ -1,6 +1,6 @@
-# Requisição de Investimento
+# Portal de Controladoria e Financeiro
 
-Sistema de solicitação e aprovação de orçamentos de investimento: Controladoria → áreas validadoras (em paralelo), com histórico de alterações, auditoria e e-mails a cada movimentação.
+Portal de solicitações da Controladoria e do Financeiro. Formulário disponível: **Requisição de Investimento** (aprovação de orçamentos: Controladoria → áreas validadoras em paralelo), com histórico de alterações, auditoria e e-mails a cada movimentação. Identificadores técnicos (`reqinv`, `@reqinv/*`, banco e rotas) mantêm o nome original; ver [ADR 0009](docs/adr/0009-nome-do-portal.md).
 
 Monorepo Nx + pnpm: **Angular 22** (`apps/web`), **NestJS 11** (`apps/api`, `apps/worker`), **PostgreSQL + Prisma**, contratos **Zod** compartilhados (`libs/contracts`) e Value Objects BR (`libs/br-utils`). Arquitetura e regras em [CLAUDE.md](CLAUDE.md); decisões em [docs/adr](docs/adr); brainstorm de telas e e-mails em [docs/brainstorm.md](docs/brainstorm.md).
 
