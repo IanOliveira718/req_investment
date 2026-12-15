@@ -70,12 +70,71 @@
 }
 
 .menu-group {
-  margin: 16px 12px 4px;
-  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  text-align: left;
   color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.menu-group > span:first-child {
+  flex: 1;
+}
+
+.menu-group:hover {
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.menu-group:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.menu-group.has-active {
+  color: var(--color-primary);
+}
+
+/* Seta desenhada em CSS: aponta para a direita fechada e para baixo aberta. */
+.menu-group__chevron {
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.menu-group[aria-expanded='true'] .menu-group__chevron {
+  transform: rotate(45deg);
+}
+
+.menu-group + ul {
+  margin-top: 2px;
+  padding-left: 8px;
+}
+
+.menu-group + ul[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-group__chevron {
+    transition: none;
+  }
 }
 
 .sidebar a {

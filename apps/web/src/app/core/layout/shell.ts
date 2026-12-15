@@ -4,6 +4,20 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { SessionStore } from '../auth/session.store';
 
+type MenuSection = 'investment' | 'topup';
+
+/** Prefixos de rota de cada grupo do menu: o grupo da página atual abre sozinho. */
+const SECTION_ROUTE_PREFIXES: Record<MenuSection, readonly string[]> = {
+  investment: ['/solicitacoes', '/aprovacoes'],
+  topup: ['/recargas-cartao'],
+};
+
+function sectionOf(url: string): MenuSection | null {
+  const path = url.split(/[?#]/)[0] ?? '';
+  const sections = Object.keys(SECTION_ROUTE_PREFIXES) as MenuSection[];
+  return sections.find((section) => SECTION_ROUTE_PREFIXES[section].some((prefix) => path === prefix || path.startsWith(prefix + '/'))) ?? null;
+}
+
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -31,8 +45,21 @@ import { SessionStore } from '../auth/session.store';
         <ul>
           <li><a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">Início</a></li>
         </ul>
-        <h2 class="menu-group" id="menu-investimento">Requisição de Investimento</h2>
-        <ul aria-labelledby="menu-investimento">
+        <button
+          type="button"
+          class="menu-group"
+          [class.has-active]="isOnSection('investment')"
+          [attr.aria-expanded]="openSections().investment"
+          aria-controls="menu-investimento"
+          (click)="toggleSection('investment')"
+        >
+          <span>Requisição de Investimento</span>
+          @if (!openSections().investment && session.pendingApprovals() > 0) {
+            <span class="counter" [attr.aria-label]="session.pendingApprovals() + ' pendentes'">{{ session.pendingApprovals() }}</span>
+          }
+          <span class="menu-group__chevron" aria-hidden="true"></span>
+        </button>
+        <ul id="menu-investimento" [hidden]="!openSections().investment">
           <li><a routerLink="/solicitacoes/nova" routerLinkActive="is-active">Nova solicitação</a></li>
           <li>
             <a routerLink="/solicitacoes" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">
@@ -55,8 +82,21 @@ import { SessionStore } from '../auth/session.store';
             <li><a routerLink="/solicitacoes/todas" routerLinkActive="is-active">Todas as solicitações</a></li>
           }
         </ul>
-        <h2 class="menu-group" id="menu-recarga">Recarga de Cartão Pré-pago</h2>
-        <ul aria-labelledby="menu-recarga">
+        <button
+          type="button"
+          class="menu-group"
+          [class.has-active]="isOnSection('topup')"
+          [attr.aria-expanded]="openSections().topup"
+          aria-controls="menu-recarga"
+          (click)="toggleSection('topup')"
+        >
+          <span>Recarga de Cartão Pré-pago</span>
+          @if (!openSections().topup && session.topupQueueCount() > 0) {
+            <span class="counter" [attr.aria-label]="session.topupQueueCount() + ' na fila'">{{ session.topupQueueCount() }}</span>
+          }
+          <span class="menu-group__chevron" aria-hidden="true"></span>
+        </button>
+        <ul id="menu-recarga" [hidden]="!openSections().topup">
           <li><a routerLink="/recargas-cartao/nova" routerLinkActive="is-active">Nova recarga</a></li>
           <li>
             <a routerLink="/recargas-cartao" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">Minhas recargas</a>
@@ -93,18 +133,39 @@ export class Shell {
   protected readonly session = inject(SessionStore);
   private readonly router = inject(Router);
   protected readonly isMenuOpen = signal(false);
+  /** Grupos começam retraídos; só o grupo da página atual abre automaticamente. */
+  protected readonly openSections = signal<Record<MenuSection, boolean>>({ investment: false, topup: false });
+  private readonly currentSection = signal<MenuSection | null>(null);
 
   constructor() {
+    this.syncSection(this.router.url);
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => {
+      .subscribe((event) => {
+        this.syncSection(event.urlAfterRedirects);
         this.isMenuOpen.set(false);
         void this.session.refreshPendingApprovals();
         void this.session.refreshTopupQueue();
       });
+  }
+
+  protected toggleSection(section: MenuSection): void {
+    this.openSections.update((open) => ({ ...open, [section]: !open[section] }));
+  }
+
+  protected isOnSection(section: MenuSection): boolean {
+    return this.currentSection() === section;
+  }
+
+  private syncSection(url: string): void {
+    const section = sectionOf(url);
+    this.currentSection.set(section);
+    if (section) {
+      this.openSections.update((open) => ({ ...open, [section]: true }));
+    }
   }
 
   protected async logout(): Promise<void> {
