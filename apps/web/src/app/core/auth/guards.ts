@@ -23,3 +23,11 @@ export const adminGuard: CanActivateFn = async () => {
   await session.ensureLoaded();
   return session.isAdmin() ? true : router.createUrlTree(['/acesso-negado']);
 };
+
+/** Fila e listagem geral da Recarga de Cartão: membros de Contábil, Fiscal, Financeiro ou administradores. */
+export const topupStageGuard: CanActivateFn = async () => {
+  const session = inject(SessionStore);
+  const router = inject(Router);
+  await session.ensureLoaded();
+  return session.isTopupStageMember() || session.isAdmin() ? true : router.createUrlTree(['/acesso-negado']);
+};

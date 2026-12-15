@@ -24,6 +24,7 @@ export class SaveAreaUseCase {
     const next: AreaState = { ...input, name: input.name.trim(), memberIds: [...new Set(input.memberIds)] };
     assertValidAreaChange(next, {
       isControladoria: current?.isControladoria ?? false,
+      isSystemArea: current?.isSystemArea ?? false,
       currentName: current?.name ?? null,
     });
     if (next.directorateId && !(await this.repository.directorateName(next.directorateId))) {

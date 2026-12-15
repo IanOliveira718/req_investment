@@ -1,0 +1,286 @@
+<form class="topup-form" (submit)="$event.preventDefault()" novalidate>
+  @if (showErrorSummary() && topupForm().errorSummary().length > 0) {
+    <div class="alert alert--error" role="alert" tabindex="-1">
+      <strong>Revise os campos antes de continuar:</strong>
+      <ul>
+        @for (error of topupForm().errorSummary(); track $index) {
+          <li><a href="#" (click)="focusError($event, error)">@if (errorLabel(error); as fieldLabel) {<strong>{{ fieldLabel }}:</strong> }{{ error.message }}</a></li>
+        }
+      </ul>
+    </div>
+  }
+
+  <!-- 1. Cartão e portador -->
+  <section class="card" aria-labelledby="sec-card">
+    <h2 id="sec-card">Cartão e portador</h2>
+    <div class="form-grid">
+      <app-form-field class="col-3" label="Operadora do cartão" required>
+        <input id="cardIssuer" type="text" placeholder="Ex.: Ticket, Alelo" [formField]="topupForm.cardIssuer" />
+      </app-form-field>
+      <app-form-field class="col-3" label="4 últimos dígitos do cartão" required hint="Por segurança, não informe o número completo." confirmValid>
+        <app-masked-input inputId="cardLastDigits" placeholder="0000" [mask]="digitsMask" [maxCharacters]="cardDigits" [formField]="topupForm.cardLastDigits" />
+      </app-form-field>
+      <app-form-field class="col-3" label="Nome do portador" required>
+        <input id="holderName" type="text" autocomplete="off" placeholder="Nome completo do portador" [formField]="topupForm.holderName" />
+      </app-form-field>
+      <app-form-field class="col-3" label="E-mail do portador" required>
+        <input id="holderEmail" type="email" autocomplete="off" placeholder="nome@empresa.com.br" [formField]="topupForm.holderEmail" />
+      </app-form-field>
+      <app-form-field class="col-3" label="Período — início" required>
+        <input id="periodStart" type="date" [formField]="topupForm.periodStart" />
+      </app-form-field>
+      <app-form-field class="col-3" label="Período — fim" required>
+        <input id="periodEnd" type="date" [formField]="topupForm.periodEnd" />
+      </app-form-field>
+      <app-form-field class="col-6" label="Observações">
+        <textarea id="observations" class="textarea--small" placeholder="Informações adicionais (opcional)" [formField]="topupForm.observations"></textarea>
+      </app-form-field>
+    </div>
+  </section>
+
+  <!-- 2. Comprovantes do cartão -->
+  <section class="card" aria-labelledby="sec-proofs">
+    <h2 id="sec-proofs">Saldo e extrato do cartão</h2>
+    <div class="form-grid">
+      <div class="field col-6">
+        <span class="field__label" id="balance-label">Print do saldo do cartão<span class="required-mark" aria-hidden="true">*</span></span>
+        <app-attachment-picker kind="SALDO_CARTAO" [attachments]="balanceAttachments()" buttonLabel="Anexar print do saldo"
+          inputId="balance-file" describedBy="balance-label balanceAttachmentId-error"
+          (added)="setBalance($event)" (removed)="setBalance(null)" />
+        <app-field-error [errors]="topupForm.balanceAttachmentId().errors()" [show]="showErrorSummary()" errorId="balanceAttachmentId-error" />
+      </div>
+      <div class="field col-6">
+        <span class="field__label" id="statement-label">Prints do extrato das compras (um ou mais)<span class="required-mark" aria-hidden="true">*</span></span>
+        <app-attachment-picker kind="EXTRATO" [attachments]="statementAttachments()" [multiple]="model().statementAttachmentIds.length < maxStatements"
+          buttonLabel="Anexar print do extrato" inputId="statement-file" describedBy="statement-label statementAttachmentIds-error"
+          (added)="addStatement($event)" (removed)="removeStatement($event)" />
+        <app-field-error [errors]="topupForm.statementAttachmentIds().errors()" [show]="showErrorSummary()" errorId="statementAttachmentIds-error" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Grade de despesas -->
+  <section class="card" aria-labelledby="sec-expenses">
+    <div class="section-head">
+      <h2 id="sec-expenses">Despesas do período</h2>
+      <span class="text-muted">{{ model().expenses.length }} de {{ maxRows }} linhas</span>
+    </div>
+    <app-field-error [errors]="topupForm.expenses().errors()" [show]="showErrorSummary()" errorId="expenses-error" />
+
+    <div class="table-wrapper">
+      <table class="table grid">
+        <caption class="visually-hidden">Despesas: cada nota ocupa duas linhas (dados principais e complementares)</caption>
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Data emissão NF</th>
+            <th scope="col">NF (nº / série)</th>
+            <th scope="col">Portador</th>
+            <th scope="col" class="text-right">Valor</th>
+            <th scope="col">Fornecedor</th>
+            <th scope="col">Observação</th>
+            <th scope="col">Centro de custo</th>
+            <th scope="col"><span class="visually-hidden">Ações</span></th>
+          </tr>
+        </thead>
+        @for (row of model().expenses; track $index; let index = $index) {
+          @let rowReview = reviewOf(row.id);
+          @if (isLocked(row.id)) {
+            <tbody class="grid__row grid__row--locked">
+              <tr>
+                <td>{{ index + 1 }}</td>
+                <td>{{ row.issueDate | calendarDate }}</td>
+                <td>{{ row.nfNumber }}{{ row.nfSeries ? '-' + row.nfSeries : '' }}</td>
+                <td>{{ row.holderName }}</td>
+                <td class="text-right nowrap">{{ row.amount | brl }}</td>
+                <td>{{ row.supplierName }}</td>
+                <td>{{ row.observation || '—' }}</td>
+                <td>{{ costCenterLabel(row.costCenterId) }}</td>
+                <td><app-status-badge status="ACCEPTED" kind="fiscal" /></td>
+              </tr>
+              <tr class="grid__extra">
+                <td></td>
+                <td colspan="8" class="text-muted">Nota aceita pelo Fiscal — travada. {{ documentTypeLabels[row.documentType || 'OUTRO'] }} · {{ row.supplierDocument }} · {{ row.category }}</td>
+              </tr>
+            </tbody>
+          } @else {
+            <tbody class="grid__row" [class.grid__row--rejected]="rowReview?.fiscalStatus === 'REJECTED'">
+              <tr>
+                <td>{{ index + 1 }}</td>
+                <td>
+                  <app-form-field hideLabel [label]="'Linha ' + (index + 1) + ' — Data emissão NF'">
+                    <input [id]="'e' + index + '-issueDate'" type="date" [formField]="topupForm.expenses[index].issueDate" />
+                  </app-form-field>
+                </td>
+                <td>
+                  <div class="nf">
+                    <app-form-field class="nf__number" hideLabel [label]="'Linha ' + (index + 1) + ' — Número da NF'">
+                      <app-masked-input [inputId]="'e' + index + '-nfNumber'" placeholder="Número" [mask]="digitsMask" [formField]="topupForm.expenses[index].nfNumber" />
+                    </app-form-field>
+                    <span class="nf__separator" aria-hidden="true">-</span>
+                    <app-form-field class="nf__series" hideLabel [label]="'Linha ' + (index + 1) + ' — Série da NF'">
+                      <input [id]="'e' + index + '-nfSeries'" type="text" autocomplete="off" placeholder="Série" [formField]="topupForm.expenses[index].nfSeries" />
+                    </app-form-field>
+                  </div>
+                </td>
+                <td>
+                  <app-form-field hideLabel [label]="'Linha ' + (index + 1) + ' — Portador'">
+                    <input [id]="'e' + index + '-holderName'" type="text" autocomplete="off" placeholder="Portador" [formField]="topupForm.expenses[index].holderName" />
+                  </app-form-field>
+                </td>
+                <td class="col-amount">
+                  <app-form-field hideLabel [label]="'Linha ' + (index + 1) + ' — Valor'">
+                    <app-currency-input [inputId]="'e' + index + '-amount'" [formField]="topupForm.expenses[index].amount" />
+                  </app-form-field>
+                </td>
+                <td>
+                  <app-form-field hideLabel [label]="'Linha ' + (index + 1) + ' — Fornecedor'">
+                    <input [id]="'e' + index + '-supplierName'" type="text" autocomplete="off" placeholder="Razão social" [formField]="topupForm.expenses[index].supplierName" />
+                  </app-form-field>
+                </td>
+                <td>
+                  <app-form-field hideLabel [label]="'Linha ' + (index + 1) + ' — Observação'">
+                    <input [id]="'e' + index + '-observation'" type="text" autocomplete="off" placeholder="Opcional" [formField]="topupForm.expenses[index].observation" />
+                  </app-form-field>
+                </td>
+                <td>
+                  <app-form-field hideLabel [label]="'Linha ' + (index + 1) + ' — Centro de custo'">
+                    <select [id]="'e' + index + '-costCenterId'" [formField]="topupForm.expenses[index].costCenterId">
+                      <option value="">Selecione…</option>
+                      @for (costCenter of costCenters(); track costCenter.id) {
+                        <option [value]="costCenter.id">{{ costCenter.code }} — {{ costCenter.name }}</option>
+                      }
+                    </select>
+                  </app-form-field>
+                </td>
+                <td>
+                  <button type="button" class="btn btn--link btn--small" (click)="removeRow(index)" [attr.aria-label]="'Remover linha ' + (index + 1)">Remover</button>
+                </td>
+              </tr>
+              <tr class="grid__extra">
+                <td></td>
+                <td colspan="8">
+                  @if (rowReview?.fiscalStatus === 'REJECTED') {
+                    <p class="rejection" role="note"><strong>Rejeitada pelo Fiscal:</strong> {{ rowReview?.rejection }}</p>
+                  }
+                  @if (duplicatesByIndex().get(index); as matches) {
+                    <p class="duplicate" role="note">
+                      <strong>Possível nota duplicada</strong> — já lançada em:
+                      {{ codesOf(matches) }}
+                    </p>
+                  }
+                  <div class="extra-grid">
+                    <app-form-field label="CNPJ/CPF do fornecedor" confirmValid>
+                      <app-masked-input [inputId]="'e' + index + '-doc'" placeholder="00.000.000/0000-00" [mask]="cpfCnpjMask" [formField]="topupForm.expenses[index].supplierDocument" />
+                    </app-form-field>
+                    <app-form-field label="Tipo de documento">
+                      <select [id]="'e' + index + '-type'" [formField]="topupForm.expenses[index].documentType">
+                        <option value="">Selecione…</option>
+                        @for (type of documentTypes; track type) {
+                          <option [value]="type">{{ documentTypeLabels[type] }}</option>
+                        }
+                      </select>
+                    </app-form-field>
+                    <app-form-field class="field--wide" label="Chave de acesso (44 dígitos)" [required]="row.documentType === 'NFE' || row.documentType === 'NFCE'" confirmValid>
+                      <app-masked-input [inputId]="'e' + index + '-key'" placeholder="0000 0000 0000 0000 …" [mask]="accessKeyMask" [formField]="topupForm.expenses[index].accessKey" />
+                    </app-form-field>
+                    <app-form-field label="Categoria">
+                      <select [id]="'e' + index + '-category'" [formField]="topupForm.expenses[index].category">
+                        <option value="">Selecione…</option>
+                        @for (category of categories(); track category) {
+                          <option [value]="category">{{ category }}</option>
+                        }
+                      </select>
+                    </app-form-field>
+                    <app-form-field class="field--wide" label="Descrição / finalidade">
+                      <input [id]="'e' + index + '-description'" type="text" autocomplete="off" placeholder="Para que foi a compra" [formField]="topupForm.expenses[index].description" />
+                    </app-form-field>
+                    <div class="field">
+                      <span class="field__label">Nota fiscal (arquivo)</span>
+                      <app-attachment-picker kind="NOTA_FISCAL" [compact]="true" [attachments]="rowAttachments(row.attachmentId)" buttonLabel="Anexar NF"
+                        [inputId]="'e' + index + '-file'" [describedBy]="'e' + index + '-file-error'"
+                        (added)="setRowAttachment(index, $event)" (removed)="setRowAttachment(index, null)" />
+                      <app-field-error [errors]="topupForm.expenses[index].attachmentId().errors()" [show]="showErrorSummary()" [errorId]="'e' + index + '-file-error'" />
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          }
+        }
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="4" class="text-right">Total das despesas</th>
+            <td class="text-right nowrap"><strong>{{ total() | brl }}</strong></td>
+            <td colspan="4"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="actions actions--start">
+      <button type="button" class="btn btn--secondary" (click)="addRow()" [disabled]="model().expenses.length >= maxRows">Adicionar linha</button>
+      <button type="button" class="btn btn--secondary" (click)="checkDuplicatesNow()" [disabled]="isCheckingDuplicates()">
+        {{ isCheckingDuplicates() ? 'Verificando…' : 'Verificar notas duplicadas' }}
+      </button>
+    </div>
+    @if (duplicateError()) {
+      <p class="field-error" role="alert">{{ duplicateError() }}</p>
+    }
+
+    <details class="paste">
+      <summary>Colar linhas do Excel</summary>
+      <p class="field__hint">
+        Copie as linhas da planilha (sem o cabeçalho) e cole abaixo. Ordem das colunas:
+        {{ pasteColumns.join(' · ') }}. Colunas vazias herdam portador e centro de custo da linha anterior.
+      </p>
+      <label for="paste-area" class="visually-hidden">Linhas copiadas do Excel</label>
+      <textarea id="paste-area" [value]="pasteText()" (input)="pasteText.set($any($event.target).value)"></textarea>
+      <div class="actions actions--start">
+        <button type="button" class="btn btn--secondary" (click)="addPastedRows()" [disabled]="!pasteText().trim()">Adicionar linhas coladas</button>
+      </div>
+      @if (pasteMessage()) {
+        <p class="text-muted" role="status">{{ pasteMessage() }}</p>
+      }
+    </details>
+  </section>
+
+  <!-- 4. Valor de recarga -->
+  <section class="card" aria-labelledby="sec-amount">
+    <h2 id="sec-amount">Valor de recarga</h2>
+    <div class="form-grid">
+      <app-form-field class="col-4" label="Valor solicitado" required hint="Por padrão, igual ao total das despesas ({{ total() | brl }}).">
+        <app-currency-input inputId="requestedAmount" [formField]="topupForm.requestedAmount" (input)="onRequestedAmountEdited()" />
+      </app-form-field>
+      @if (difference(); as diff) {
+        <div class="col-8 justification">
+          <p class="alert alert--warning" role="status">
+            O valor solicitado difere do total das despesas em {{ diff | brl }}. Justifique abaixo.
+            <button type="button" class="btn btn--link btn--small" (click)="useTotalAsRequested()">Usar o total das despesas</button>
+          </p>
+          <app-form-field label="Justificativa" required>
+            <textarea id="requestedAmountJustification" class="textarea--small" placeholder="Explique por que o valor difere do total das despesas" [formField]="topupForm.requestedAmountJustification"></textarea>
+          </app-form-field>
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (duplicates().length > 0) {
+    <div class="alert alert--warning" role="alert">
+      <strong>{{ duplicates().length }} nota(s) já aparecem em outras solicitações.</strong>
+      Confira as linhas destacadas. Se estiver correto, você pode enviar mesmo assim (o Fiscal verá o alerta).
+      <div class="actions actions--start">
+        <button type="button" class="btn btn--primary" (click)="confirmSendWithDuplicates()" [disabled]="isBusy()">Enviar mesmo assim</button>
+      </div>
+    </div>
+  }
+
+  <div class="actions form-actions">
+    <button type="button" class="btn btn--secondary" (click)="canceled.emit()" [disabled]="isBusy()">Voltar</button>
+    <button type="button" class="btn btn--secondary" (click)="save()" [disabled]="isBusy()">Salvar rascunho</button>
+    <button type="button" class="btn btn--primary" (click)="send()" [disabled]="isBusy() || isCheckingDuplicates()">
+      {{ isBusy() ? 'Enviando…' : 'Enviar para o Contábil' }}
+    </button>
+  </div>
+</form>

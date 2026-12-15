@@ -27,6 +27,8 @@ export const workerEnvSchema = z
     SMTP_PASSWORD: optionalString,
     OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().min(MIN_POLL_INTERVAL_MS).default(2000),
     OTEL_ENABLED: booleanFlag,
+    STORAGE_LOCAL_DIR: z.string().min(1).default('./tmp/storage'),
+    SCHEDULED_MESSAGE_POLL_INTERVAL_MS: z.coerce.number().int().min(MIN_POLL_INTERVAL_MS).default(15_000),
   })
   .superRefine((env, ctx) => {
     if (env.EMAIL_DRIVER === 'smtp' && !env.SMTP_HOST) {

@@ -1,0 +1,105 @@
+@if (detail.isLoading() && !detail.value()) {
+  <p aria-busy="true">Carregando solicitação…</p>
+} @else if (detail.error()) {
+  <div class="alert alert--error" role="alert">Solicitação não encontrada ou sem acesso.</div>
+  <a routerLink="/recargas-cartao" class="btn btn--secondary">Voltar</a>
+} @else if (topup(); as topup) {
+  <header class="page-header">
+    <div>
+      <h1>Recarga de cartão {{ topup.code }}</h1>
+      <div class="meta">
+        <app-status-badge [status]="topup.status" kind="topup" />
+        <span>Solicitante: {{ topup.requester.name }}</span>
+        @if (topup.submittedAt) {
+          <span>Enviada em {{ topup.submittedAt | dateTimeBr }}</span>
+        }
+        @if (topup.message) {
+          <app-status-badge [status]="topup.message.status" kind="message" />
+        }
+      </div>
+    </div>
+    @if (topup.permissions.canCancel) {
+      <button type="button" class="btn btn--danger" (click)="openCancel()" [disabled]="isBusy()">Cancelar solicitação</button>
+    }
+  </header>
+
+  @if (actionError()) {
+    <div class="alert alert--error" role="alert">{{ actionError() }}</div>
+  }
+  @if (topup.status === 'RETURNED' && topup.returnReason) {
+    <div class="alert alert--warning" role="status">
+      <strong>Devolvida pelo {{ topup.returnedFrom ? returnedFromLabels[topup.returnedFrom] : 'revisor' }}:</strong>
+      {{ topup.returnReason }}
+      @if (topup.permissions.canEdit) {
+        <br />Corrija as notas indicadas e reenvie. Notas já aceitas pelo Fiscal ficam travadas e não passam de novo pela análise.
+      }
+    </div>
+  }
+  @if (topup.message?.status === 'FAILED') {
+    <div class="alert alert--error" role="alert">
+      Falha ao enviar a mensagem agendada{{ topup.message.lastError ? ': ' + topup.message.lastError : '' }}. Ajuste e agende novamente.
+    </div>
+  }
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      @if (topup.permissions.canEdit) {
+        @if (formOptions.value(); as options) {
+          @if (editForm(); as initial) {
+            <app-topup-form
+              [options]="options"
+              [initialValue]="initial"
+              [initialAttachments]="initialAttachments()"
+              [review]="review()"
+              [topupId]="topup.id"
+              [isBusy]="isBusy()"
+              (saved)="saveDraft($event)"
+              (submitted)="submitDraft($event)"
+              (canceled)="detail.reload()"
+            />
+          }
+        } @else if (formOptions.error()) {
+          <div class="alert alert--error" role="alert">Não foi possível carregar o formulário. Recarregue a página.</div>
+        } @else {
+          <p aria-busy="true">Carregando formulário…</p>
+        }
+      } @else {
+        <app-topup-view [topup]="topup" />
+
+        @if (topup.permissions.canAccount) {
+          @if (formOptions.value(); as options) {
+            <app-accounting-panel [topup]="topup" [costCenters]="options.costCenters" [isBusy]="isBusy()"
+              (concluded)="concludeAccounting($event)" (returned)="returnToRequester($event)" />
+          }
+        }
+        @if (topup.permissions.canFiscal) {
+          <app-fiscal-panel [topup]="topup" [isBusy]="isBusy()" (concluded)="concludeFiscal($event)" />
+        }
+        @if (topup.permissions.canTopup) {
+          <app-topup-panel [topup]="topup" [isBusy]="isBusy()" (registered)="registerTopup($event)" />
+        }
+        @if (hasMessagePanel()) {
+          <app-message-panel [topup]="topup" [isBusy]="isBusy()" (saved)="saveMessage($event)" (canceled)="cancelMessage()" />
+        }
+      }
+    </div>
+
+    <aside class="card" aria-labelledby="history-title">
+      <h2 id="history-title">Histórico (LOG)</h2>
+      <app-request-history [entries]="detail.value()?.history ?? []" />
+    </aside>
+  </div>
+
+  <dialog #cancelDialog aria-labelledby="cancel-title">
+    <h2 id="cancel-title">Cancelar solicitação?</h2>
+    <p>A solicitação {{ topup.code }} será encerrada. Esta ação não pode ser desfeita.</p>
+    <div class="field">
+      <label for="cancel-comment">Motivo (opcional)</label>
+      <textarea id="cancel-comment" placeholder="Por que a solicitação está sendo cancelada" [attr.maxlength]="cancelCommentMax" [value]="cancelComment()" (input)="cancelComment.set($any($event.target).value)"></textarea>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn--secondary" (click)="closeCancel()">Voltar</button>
+      <button type="button" class="btn btn--danger" (click)="confirmCancel()">Cancelar solicitação</button>
+    </div>
+  </dialog>
+}

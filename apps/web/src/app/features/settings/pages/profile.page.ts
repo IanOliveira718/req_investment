@@ -5,12 +5,13 @@ import { changePasswordRequestSchema, updateProfileRequestSchema } from '@reqinv
 import { SessionStore } from '../../../core/auth/session.store';
 import { problemMessage } from '../../../core/http/problem';
 import { ToastService } from '../../../core/toast.service';
-import { FieldError } from '../../../shared/components/field-error';
+import { applyContractLimits } from '../../../shared/forms/contract-limits';
+import { FormFieldShell } from '../../../shared/forms/form-field';
 import { SettingsApi } from '../data-access/settings.api';
 
 @Component({
   selector: 'app-profile-page',
-  imports: [FormField, FieldError],
+  imports: [FormField, FormFieldShell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let me = session.me();
@@ -18,11 +19,9 @@ import { SettingsApi } from '../data-access/settings.api';
       <section class="card col-6" aria-labelledby="profile-title">
         <h2 id="profile-title">Dados pessoais</h2>
         <form (submit)="saveProfile($event)" novalidate class="stack">
-          <div class="field">
-            <label for="profile-name">Nome</label>
-            <input id="profile-name" type="text" autocomplete="name" [formField]="profileForm.name" aria-describedby="profile-name-error" />
-            <app-field-error [errors]="profileForm.name().errors()" [show]="profileForm.name().touched()" errorId="profile-name-error" />
-          </div>
+          <app-form-field label="Nome" required>
+            <input id="profile-name" type="text" autocomplete="name" placeholder="Nome completo" [formField]="profileForm.name" />
+          </app-form-field>
           <div class="field">
             <label for="profile-email">E-mail</label>
             <input id="profile-email" type="email" [value]="me?.email ?? ''" readonly />
@@ -42,21 +41,15 @@ import { SettingsApi } from '../data-access/settings.api';
           <div class="alert alert--error" role="alert">{{ passwordError() }}</div>
         }
         <form (submit)="changePassword($event)" novalidate class="stack">
-          <div class="field">
-            <label for="current-password">Senha atual</label>
-            <input id="current-password" type="password" autocomplete="current-password" [formField]="passwordForm.currentPassword" aria-describedby="current-password-error" />
-            <app-field-error [errors]="passwordForm.currentPassword().errors()" [show]="passwordForm.currentPassword().touched()" errorId="current-password-error" />
-          </div>
-          <div class="field">
-            <label for="new-password">Nova senha</label>
-            <input id="new-password" type="password" autocomplete="new-password" [formField]="passwordForm.newPassword" aria-describedby="new-password-error" />
-            <app-field-error [errors]="passwordForm.newPassword().errors()" [show]="passwordForm.newPassword().touched()" errorId="new-password-error" />
-          </div>
-          <div class="field">
-            <label for="confirm-password">Confirme a nova senha</label>
-            <input id="confirm-password" type="password" autocomplete="new-password" [formField]="passwordForm.confirmation" aria-describedby="confirm-password-error" />
-            <app-field-error [errors]="passwordForm.confirmation().errors()" [show]="passwordForm.confirmation().touched()" errorId="confirm-password-error" />
-          </div>
+          <app-form-field label="Senha atual" required>
+            <input id="current-password" type="password" autocomplete="current-password" [formField]="passwordForm.currentPassword" />
+          </app-form-field>
+          <app-form-field label="Nova senha" required>
+            <input id="new-password" type="password" autocomplete="new-password" [formField]="passwordForm.newPassword" />
+          </app-form-field>
+          <app-form-field label="Confirme a nova senha" required>
+            <input id="confirm-password" type="password" autocomplete="new-password" [formField]="passwordForm.confirmation" />
+          </app-form-field>
           <div class="actions"><button type="submit" class="btn btn--primary">Alterar senha</button></div>
         </form>
         <hr />
@@ -74,11 +67,15 @@ export class ProfilePage {
   private readonly router = inject(Router);
 
   protected readonly profile = linkedSignal(() => ({ name: this.session.me()?.name ?? '' }));
-  protected readonly profileForm = form(this.profile, (path) => validateStandardSchema(path, updateProfileRequestSchema));
+  protected readonly profileForm = form(this.profile, (path) => {
+    validateStandardSchema(path, updateProfileRequestSchema);
+    applyContractLimits(path, updateProfileRequestSchema);
+  });
   protected readonly passwords = signal({ currentPassword: '', newPassword: '', confirmation: '' });
   protected readonly passwordForm = form(this.passwords, (path) => {
     validateStandardSchema(path.currentPassword, changePasswordRequestSchema.shape.currentPassword);
     validateStandardSchema(path.newPassword, changePasswordRequestSchema.shape.newPassword);
+    applyContractLimits(path, changePasswordRequestSchema);
     validate(path.confirmation, ({ value, valueOf }) =>
       value() === valueOf(path.newPassword) ? undefined : { kind: 'mismatch', message: 'As senhas não conferem' },
     );

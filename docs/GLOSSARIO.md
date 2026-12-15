@@ -23,3 +23,17 @@ Fonte de verdade dos nomes no código. Termo novo → incluir aqui antes de usar
 | Projeto novo / Nome do projeto | `isNewProject` / `projectName` | Nome obrigatório quando projeto novo |
 | Admin (edição) / Admin (visualização) | `AdminRole.EDITOR` / `AdminRole.VIEWER` | VIEWER pode ser temporário (`adminRoleExpiresAt`) |
 | Histórico de alterações | `AuditLog` (`changes: FieldChange[]`) | Trilha de auditoria, separada do log técnico |
+| Portal de Controladoria e Financeiro | — | Nome do sistema (ADR 0009); cada formulário é um tipo de solicitação |
+| Recarga de Cartão Pré-pago (solicitação) | `PrepaidCardTopup` | Número exibido: `RCP-AAAA-NNNNNN` (`formatTopupCode`) |
+| Despesa / nota da recarga | `PrepaidCardExpense` | Linha da grade; NF guardada em `nfNumber` + `nfSeries` (exibida "90628-1") |
+| Portador do cartão | `holderName` / `holderEmail` | |
+| Tipo de documento (NF-e, NFC-e, NFS-e, Recibo, Outro) | `ExpenseDocumentType` (`NFE`, `NFCE`, `NFSE`, `RECIBO`, `OUTRO`) | Chave de acesso (44 dígitos) obrigatória para NF-e/NFC-e |
+| Chave de acesso | `accessKey` | Mantido em PT-BR |
+| Categoria da despesa | `category` | Lista auxiliar `EXPENSE_CATEGORY` |
+| Conta contábil | `accountingAccount` | Informada pelo Contábil |
+| Documento / lote Protheus | `accountingDocument` | |
+| Código / loja do fornecedor (Protheus) | `protheusSupplierCode` / `protheusSupplierStore` | |
+| Áreas de sistema Contábil / Fiscal / Financeiro | `SystemAreaKey` (`CONTABIL`, `FISCAL`, `FINANCEIRO`) | Perfis do portal derivados da participação na área (`systemRoles`) |
+| Devolvida ao solicitante | `TopupStatus.RETURNED` | Por Contábil ou por rejeição fiscal (`returnedFrom`) |
+| Mensagem agendada | `ScheduledMessage` | Enviada pelo worker; editável/cancelável até o envio |
+| Anexo | `Attachment` | Tipo conferido pelo conteúdo (magic bytes) |

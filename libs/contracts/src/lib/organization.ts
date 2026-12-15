@@ -22,6 +22,16 @@ export const VALIDATION_LABELS: Record<ValidationKey, string> = {
 
 export const validationKeySchema = z.enum(VALIDATION_KEYS, { error: 'Validação inválida' });
 
+/** Áreas de sistema (perfis do portal): únicas, não removíveis e não renomeáveis. */
+export const SYSTEM_AREA_KEYS = ['CONTROLADORIA', 'CONTABIL', 'FISCAL', 'FINANCEIRO'] as const;
+export type SystemAreaKey = (typeof SYSTEM_AREA_KEYS)[number];
+export const SYSTEM_AREA_LABELS: Record<SystemAreaKey, string> = {
+  CONTROLADORIA: 'Controladoria',
+  CONTABIL: 'Contábil',
+  FISCAL: 'Fiscal',
+  FINANCEIRO: 'Financeiro',
+};
+
 const MAX_AREA_MEMBERS = 200;
 const nameSchema = z.string().trim().min(2, { error: 'Informe o nome' }).max(120);
 
@@ -53,6 +63,7 @@ export const LOOKUP_TYPES = [
   'RETURN_INDICATOR',
   'ASSET_DESCRIPTION',
   'ORDER_DESCRIPTION',
+  'EXPENSE_CATEGORY',
 ] as const;
 export type LookupType = (typeof LOOKUP_TYPES)[number];
 
@@ -61,6 +72,7 @@ export const LOOKUP_TYPE_LABELS: Record<LookupType, string> = {
   RETURN_INDICATOR: 'Indicadores de retorno esperado',
   ASSET_DESCRIPTION: 'Descrição do bem',
   ORDER_DESCRIPTION: 'Descrição do pedido',
+  EXPENSE_CATEGORY: 'Categoria da despesa (recarga de cartão)',
 };
 
 export const upsertLookupOptionRequestSchema = z.strictObject({
@@ -81,6 +93,8 @@ export interface AreaDto {
   id: string;
   name: string;
   isControladoria: boolean;
+  /** Área de sistema (Controladoria, Contábil, Fiscal, Financeiro). */
+  isSystemArea: boolean;
   validationKey: ValidationKey | null;
   directorateId: string | null;
   isActive: boolean;

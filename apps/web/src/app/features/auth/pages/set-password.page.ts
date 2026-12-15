@@ -7,13 +7,14 @@ import { newPasswordSchema, PASSWORD_MIN_LENGTH } from '@reqinv/contracts';
 import { firstValueFrom } from 'rxjs';
 import { problemMessage } from '../../../core/http/problem';
 import { ToastService } from '../../../core/toast.service';
-import { FieldError } from '../../../shared/components/field-error';
+import { applyFieldLimits } from '../../../shared/forms/contract-limits';
+import { FormFieldShell } from '../../../shared/forms/form-field';
 import { TurnstileWidget } from '../../../shared/components/turnstile-widget';
 
 /** Definição de senha via link de convite ou recuperação. O token chega no fragmento (#token=…). */
 @Component({
   selector: 'app-set-password-page',
-  imports: [FormField, RouterLink, FieldError, TurnstileWidget],
+  imports: [FormField, FormFieldShell, RouterLink, TurnstileWidget],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-card">
@@ -27,16 +28,12 @@ import { TurnstileWidget } from '../../../shared/components/turnstile-widget';
           <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
         }
         <form (submit)="onSubmit($event)" novalidate>
-          <div class="field">
-            <label for="password">Nova senha</label>
-            <input id="password" type="password" autocomplete="new-password" [formField]="passwordForm.password" aria-describedby="password-error" />
-            <app-field-error [errors]="passwordForm.password().errors()" [show]="passwordForm.password().touched()" errorId="password-error" />
-          </div>
-          <div class="field">
-            <label for="confirmation">Confirme a senha</label>
-            <input id="confirmation" type="password" autocomplete="new-password" [formField]="passwordForm.confirmation" aria-describedby="confirmation-error" />
-            <app-field-error [errors]="passwordForm.confirmation().errors()" [show]="passwordForm.confirmation().touched()" errorId="confirmation-error" />
-          </div>
+          <app-form-field label="Nova senha" required>
+            <input id="password" type="password" autocomplete="new-password" [formField]="passwordForm.password" />
+          </app-form-field>
+          <app-form-field label="Confirme a senha" required>
+            <input id="confirmation" type="password" autocomplete="new-password" [formField]="passwordForm.confirmation" />
+          </app-form-field>
           <app-turnstile action="reset-password" (token)="turnstileToken.set($event)" />
           <button type="submit" class="btn btn--primary" [disabled]="isSubmitting()">Salvar senha</button>
         </form>
@@ -56,6 +53,7 @@ export class SetPasswordPage implements OnInit {
   protected readonly model = signal({ password: '', confirmation: '' });
   protected readonly passwordForm = form(this.model, (path) => {
     validateStandardSchema(path.password, newPasswordSchema);
+    applyFieldLimits(path.password, newPasswordSchema);
     validate(path.confirmation, ({ value, valueOf }) =>
       value() === valueOf(path.password) ? undefined : { kind: 'mismatch', message: 'As senhas não conferem' },
     );

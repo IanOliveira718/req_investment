@@ -34,10 +34,16 @@ export class SmtpEmailSender extends EmailSender {
   async send(message: EmailMessage): Promise<void> {
     const info = await this.transporter.sendMail({
       from: this.from,
-      to: { name: message.to.name, address: message.to.email },
+      to: [{ name: message.to.name, address: message.to.email }, ...(message.extraTo ?? [])],
+      cc: message.cc?.length ? message.cc : undefined,
       subject: message.subject,
       html: message.html,
       text: message.text,
+      attachments: message.attachments?.map((attachment) => ({
+        filename: attachment.fileName,
+        contentType: attachment.contentType,
+        content: attachment.content,
+      })),
     });
     this.logger.log({ template: message.template, messageId: info.messageId }, 'email sent');
   }
@@ -60,7 +66,12 @@ export class FileSystemEmailSender extends EmailSender {
   async send(message: EmailMessage): Promise<void> {
     await mkdir(this.directory, { recursive: true });
     const id = `${new Date().toISOString().replace(/[:.]/g, '-')}_${message.template}_${randomUUID().slice(0, 8)}`;
-    const header = `<!-- To: ${message.to.name} <${message.to.email}> | Subject: ${message.subject} -->\n`;
+    const extraTo = message.extraTo?.length ? `, ${message.extraTo.join(', ')}` : '';
+    const cc = message.cc?.length ? ` | Cc: ${message.cc.join(', ')}` : '';
+    const files = message.attachments?.length
+      ? ` | Anexos: ${message.attachments.map((attachment) => `${attachment.fileName} (${attachment.content.length} bytes)`).join(', ')}`
+      : '';
+    const header = `<!-- To: ${message.to.name} <${message.to.email}>${extraTo}${cc} | Subject: ${message.subject}${files} -->\n`;
     await writeFile(join(this.directory, `${id}.html`), header + message.html, 'utf8');
     this.logger.log({ template: message.template, mockId: id }, 'email mocked (written to disk)');
   }

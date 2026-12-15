@@ -18,6 +18,14 @@
   --radius: 8px;
   --shadow: 0 1px 3px rgba(16, 24, 40, 0.1);
   --focus-ring: 0 0 0 3px rgba(15, 76, 129, 0.35);
+  --focus-ring-danger: 0 0 0 3px rgba(180, 35, 24, 0.3);
+  /* Bordas de campos com contraste ≥ 3:1 sobre o branco (WCAG 1.4.11). */
+  --color-input-border: #7b8494;
+  --color-input-border-hover: #4b5563;
+  --color-placeholder: #6b7280;
+  --color-readonly: #f3f4f6;
+  --color-disabled: #eceef1;
+  --color-text-disabled: #6b7280;
   --sidebar-width: 248px;
   font-family: 'Segoe UI', Roboto, Arial, sans-serif;
   color: var(--color-text);
@@ -160,11 +168,38 @@ a {
   color: var(--color-text-muted);
 }
 
+.field__hint--alert {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
 .required-mark {
   color: var(--color-danger);
   margin-left: 2px;
 }
 
+/* Linha abaixo do campo: erro (ou orientação) à esquerda e contador à direita. */
+.field__feedback {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.field__counter {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.field__counter--limit {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+/* ---------- Campos: aparência e estados (padrão único para todos os formulários) ---------- */
 input[type='text'],
 input[type='email'],
 input[type='password'],
@@ -177,15 +212,52 @@ textarea {
   width: 100%;
   font: inherit;
   padding: 9px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-input-border);
   border-radius: 6px;
   background: var(--color-surface);
   color: var(--color-text);
   min-height: 42px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-input[readonly] {
-  background: #f3f4f6;
+::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%234b5563' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+
+:is(input, select, textarea):hover:not(:disabled, [readonly], [type='checkbox'], [type='radio'], [type='file']) {
+  border-color: var(--color-input-border-hover);
+}
+
+:is(input, select, textarea):focus:not([type='checkbox'], [type='radio'], [type='file']) {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
+}
+
+/* Somente leitura: sem aparência de campo editável, mas legível e focável. */
+input[readonly],
+textarea[readonly] {
+  background: var(--color-readonly);
+  border-color: var(--color-border);
+  border-style: dashed;
+  cursor: default;
+}
+
+:is(input, select, textarea):disabled {
+  background: var(--color-disabled);
+  border-color: var(--color-border);
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
 }
 
 textarea {
@@ -204,10 +276,113 @@ textarea[aria-invalid='true'],
   border-color: var(--color-danger);
 }
 
+input[aria-invalid='true']:focus,
+select[aria-invalid='true']:focus,
+textarea[aria-invalid='true']:focus {
+  border-color: var(--color-danger);
+  box-shadow: var(--focus-ring-danger);
+}
+
+/* Valor com formato conferido (ex.: CNPJ/CPF válido). */
+.field--valid :is(input, select, textarea):not(:focus),
+.field--valid .currency:not(:focus-within) {
+  border-color: var(--color-success);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+input[type='checkbox']:disabled,
+input[type='radio']:disabled {
+  cursor: not-allowed;
+}
+
 .field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   color: var(--color-danger);
   font-size: 0.85rem;
   margin: 0;
+}
+
+/* Ícone além da cor (WCAG 1.4.1): o erro não depende só do vermelho. */
+.field-error::before {
+  content: '!' / '';
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Campo monetário (app-currency-input): mesma moldura e estados dos demais campos. */
+.currency {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--color-input-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.currency:hover {
+  border-color: var(--color-input-border-hover);
+}
+
+.currency:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
+}
+
+.currency__prefix {
+  padding: 0 4px 0 12px;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.currency input,
+.currency input:hover,
+.currency input:focus {
+  border: 0;
+  box-shadow: none;
+  text-align: right;
+  background: transparent;
+}
+
+.field--invalid .currency {
+  border-color: var(--color-danger);
+}
+
+.field--invalid .currency:focus-within {
+  box-shadow: var(--focus-ring-danger);
+}
+
+.field--disabled .currency {
+  background: var(--color-disabled);
+  border-color: var(--color-border);
+}
+
+.field--readonly .currency {
+  background: var(--color-readonly);
+  border-color: var(--color-border);
+  border-style: dashed;
+}
+
+app-masked-input {
+  display: block;
 }
 
 fieldset {
@@ -360,6 +535,12 @@ fieldset {
 .badge--APPROVED { background: var(--color-success-soft); color: var(--color-success); }
 .badge--REJECTED { background: var(--color-danger-soft); color: var(--color-danger); }
 .badge--CANCELED { background: #f2f4f7; color: #344054; }
+/* Recarga de cartão pré-pago */
+.badge--DRAFT, .badge--SCHEDULED { background: #f2f4f7; color: #344054; }
+.badge--PENDING_ACCOUNTING, .badge--PENDING_FISCAL, .badge--PENDING_TOPUP, .badge--SENDING { background: var(--color-warning-soft); color: var(--color-warning); }
+.badge--RETURNED, .badge--FAILED { background: var(--color-danger-soft); color: var(--color-danger); }
+.badge--TOPUP_SCHEDULED { background: var(--color-info-soft); color: #194185; }
+.badge--COMPLETED, .badge--ACCEPTED, .badge--SENT { background: var(--color-success-soft); color: var(--color-success); }
 
 /* ---------- Abas ---------- */
 .tabs {

@@ -39,6 +39,8 @@ interface LayoutInput {
   headline: string;
   paragraphs: string[];
   summary?: RequestSummary;
+  /** Resumo livre (formulários do portal que não são a Requisição de Investimento). */
+  rows?: Array<[string, string]>;
   comment?: { author: string | null; text: string } | null;
   changes?: FieldChange[];
   action: { label: string; url: string };
@@ -62,10 +64,9 @@ function layout(input: LayoutInput): { html: string; text: string } {
   const paragraphsHtml = input.paragraphs
     .map((paragraph) => `<p style="margin:0 0 12px;line-height:1.5">${escapeHtml(paragraph)}</p>`)
     .join('');
-  const summaryHtml = input.summary
-    ? `<table role="presentation" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">${summaryRows(
-        input.summary,
-      )
+  const rows = input.summary ? summaryRows(input.summary) : (input.rows ?? []);
+  const summaryHtml = rows.length
+    ? `<table role="presentation" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">${rows
         .map(
           ([label, value]) =>
             `<tr><td style="border-bottom:1px solid #e5e7eb;color:#4b5563;width:40%">${escapeHtml(label)}</td><td style="border-bottom:1px solid #e5e7eb;font-weight:600">${escapeHtml(value)}</td></tr>`,
@@ -106,7 +107,7 @@ ${input.footerNote ? `<p style="font-size:13px;color:#6b7280">${escapeHtml(input
     input.headline,
     '',
     ...input.paragraphs,
-    ...(input.summary ? ['', ...summaryRows(input.summary).map(([label, value]) => `${label}: ${value}`)] : []),
+    ...(rows.length ? ['', ...rows.map(([label, value]) => `${label}: ${value}`)] : []),
     ...(input.changes?.length
       ? ['', 'Alterações:', ...input.changes.map((c) => `- ${c.label}: ${c.before ?? '—'} → ${c.after ?? '—'}`)]
       : []),
@@ -293,3 +294,35 @@ export const EmailTemplates = {
     };
   },
 };
+
+/** E-mail de notificação dos formulários do portal (ex.: recarga de cartão), no mesmo layout. */
+export function portalNotificationEmail(input: {
+  recipientName: string;
+  code: string;
+  event: string;
+  headline: string;
+  paragraphs: string[];
+  rows: Array<[string, string]>;
+  comment?: { author: string | null; text: string } | null;
+  action: { label: string; url: string };
+}): RenderedEmail {
+  return {
+    subject: `[${SYSTEM_NAME}] ${input.code} — ${input.event}`,
+    ...layout({
+      recipientName: input.recipientName,
+      headline: input.headline,
+      paragraphs: input.paragraphs,
+      rows: input.rows,
+      comment: input.comment ?? null,
+      action: input.action,
+    }),
+  };
+}
+
+/** Mensagem escrita pelo usuário (texto puro): o HTML é só o texto escapado, com quebras de linha. */
+export function plainTextEmail(body: string): { html: string; text: string } {
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"></head><body style="font-family:Segoe UI,Arial,sans-serif;color:#111827;line-height:1.5">${escapeHtml(
+    body,
+  ).replace(/\r?\n/g, '<br>')}</body></html>`;
+  return { html, text: body };
+}

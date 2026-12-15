@@ -10,6 +10,7 @@ function user(overrides: Partial<AuthUser> = {}): AuthUser {
     adminRole: 'NONE',
     areaIds: [],
     isControladoria: false,
+    systemRoles: [],
     ...overrides,
   };
 }

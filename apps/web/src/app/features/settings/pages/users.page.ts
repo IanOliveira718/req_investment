@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, OnInit, resource, signal, viewChild } from '@angular/core';
-import { form, FormField, readonly } from '@angular/forms/signals';
+import { form, FormField, readonly, validateStandardSchema } from '@angular/forms/signals';
 import {
   AdminRole,
   AuditLogDto,
   createUserRequestSchema,
+  listUsersQuerySchema,
   updateUserRequestSchema,
   UserDto,
 } from '@reqinv/contracts';
@@ -11,6 +12,8 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { problemMessage } from '../../../core/http/problem';
 import { ToastService } from '../../../core/toast.service';
 import { CheckboxGroup } from '../../../shared/components/checkbox-group';
+import { applyContractLimits } from '../../../shared/forms/contract-limits';
+import { FormFieldShell } from '../../../shared/forms/form-field';
 import { DateTimeBrPipe } from '../../../shared/pipes';
 import { AuditEntries, issueMessages } from '../components/audit-entries';
 import { SettingsApi } from '../data-access/settings.api';
@@ -42,7 +45,7 @@ function toLocalInput(iso: string | null): string {
 
 @Component({
   selector: 'app-users-page',
-  imports: [FormField, CheckboxGroup, AuditEntries, DateTimeBrPipe],
+  imports: [FormField, FormFieldShell, CheckboxGroup, AuditEntries, DateTimeBrPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users.page.html',
   styles: `
@@ -65,7 +68,7 @@ export class UsersPage implements OnInit {
   protected readonly roles: AdminRole[] = ['NONE', 'EDITOR', 'VIEWER'];
   protected readonly areas = resource({ loader: () => this.api.areas() });
   protected readonly searchModel = signal({ search: '' });
-  protected readonly searchForm = form(this.searchModel);
+  protected readonly searchForm = form(this.searchModel, (path) => applyContractLimits(path, listUsersQuerySchema));
   protected readonly users = signal<UserDto[]>([]);
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly isLoading = signal(false);
@@ -75,6 +78,10 @@ export class UsersPage implements OnInit {
   protected readonly editorForm = form(this.editor, (path) => {
     // E-mail é a identidade de login: não é alterado após a criação.
     readonly(path.email, () => this.editingUser() !== null);
+    // Erros por campo enquanto o usuário preenche; o salvamento continua validando o payload inteiro.
+    validateStandardSchema(path.name, createUserRequestSchema.shape.name);
+    validateStandardSchema(path.email, createUserRequestSchema.shape.email);
+    applyContractLimits(path, createUserRequestSchema);
   });
   protected readonly editorErrors = signal<string[]>([]);
   protected readonly isSaving = signal(false);
@@ -115,6 +122,7 @@ export class UsersPage implements OnInit {
   protected openCreate(): void {
     this.editingUser.set(null);
     this.editor.set(this.emptyEditor());
+    this.editorForm().reset();
     this.editorErrors.set([]);
     this.editorDialog().nativeElement.showModal();
   }
@@ -129,6 +137,7 @@ export class UsersPage implements OnInit {
       areaNames: user.areas.map((area) => area.name),
       isActive: user.isActive,
     });
+    this.editorForm().reset();
     this.editorErrors.set([]);
     this.editorDialog().nativeElement.showModal();
   }

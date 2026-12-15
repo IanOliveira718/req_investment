@@ -24,10 +24,20 @@ export const appRoutes: Route[] = [
     canActivate: [authGuard],
     loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'solicitacoes' },
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Início — Portal de Controladoria e Financeiro',
+        loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+      },
       {
         path: 'solicitacoes',
         loadChildren: () => import('./features/requests/requests.routes').then((m) => m.requestsRoutes),
+      },
+      {
+        path: 'recargas-cartao',
+        loadChildren: () =>
+          import('./features/prepaid-card-topups/prepaid-card-topups.routes').then((m) => m.prepaidCardTopupsRoutes),
       },
       {
         path: 'aprovacoes',

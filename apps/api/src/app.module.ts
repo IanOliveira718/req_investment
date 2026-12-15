@@ -12,11 +12,13 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Request } from 'express';
 import { ApiEnv, validateApiEnv } from './config/env';
+import { AttachmentsModule } from './modules/attachments/attachments.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { HealthModule } from './modules/health/health.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { InvestmentRequestsModule } from './modules/investment-requests/investment-requests.module';
 import { OrganizationModule } from './modules/organization/organization.module';
+import { PrepaidCardTopupsModule } from './modules/prepaid-card-topups/prepaid-card-topups.module';
 import { PrismaService } from './shared/infrastructure/prisma.service';
 import { CLS_IP_ADDRESS } from './shared/infrastructure/shared-infrastructure';
 import { resolveClientIp } from './shared/presentation/client-ip';
@@ -49,6 +51,10 @@ const REDACTED_PATHS = [
   '*.cnpj',
   '*.telefone',
   '*.phone',
+  '*.holderEmail',
+  '*.supplierDocument',
+  '*.to',
+  '*.cc',
 ];
 
 @Module({
@@ -118,6 +124,8 @@ const REDACTED_PATHS = [
     IdentityModule,
     OrganizationModule,
     InvestmentRequestsModule,
+    AttachmentsModule,
+    PrepaidCardTopupsModule,
     AuditModule,
   ],
   providers: [

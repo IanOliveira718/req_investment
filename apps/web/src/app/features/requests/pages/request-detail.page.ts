@@ -11,11 +11,12 @@ import {
 } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { decideStepRequestSchema, InvestmentRequestPayload } from '@reqinv/contracts';
+import { cancelRequestSchema, decideStepRequestSchema, InvestmentRequestPayload } from '@reqinv/contracts';
 import { SessionStore } from '../../../core/auth/session.store';
 import { problemMessage } from '../../../core/http/problem';
 import { ToastService } from '../../../core/toast.service';
 import { StatusBadge } from '../../../shared/components/status-badge';
+import { applyFieldLimits } from '../../../shared/forms/contract-limits';
 import { DateTimeBrPipe } from '../../../shared/pipes';
 import { RequestForm } from '../components/request-form';
 import { formFromRequest } from '../components/request-form.model';
@@ -53,7 +54,10 @@ export class RequestDetailPage {
   protected readonly isBusy = signal(false);
   protected readonly actionError = signal<string | null>(null);
   protected readonly comments = signal({ decision: '', cancel: '' });
-  protected readonly commentsForm = form(this.comments);
+  protected readonly commentsForm = form(this.comments, (path) => {
+    applyFieldLimits(path.decision, decideStepRequestSchema.shape.comment);
+    applyFieldLimits(path.cancel, cancelRequestSchema.shape.comment);
+  });
   protected readonly commentError = signal<string | null>(null);
   private readonly cancelDialog = viewChild<ElementRef<HTMLDialogElement>>('cancelDialog');
 

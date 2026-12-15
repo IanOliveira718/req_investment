@@ -67,8 +67,85 @@ enum LookupType {
   RETURN_INDICATOR
   ASSET_DESCRIPTION
   ORDER_DESCRIPTION
+  EXPENSE_CATEGORY
 
   @@map("lookup_type")
+}
+
+enum PrepaidCardTopupStatus {
+  DRAFT
+  PENDING_ACCOUNTING
+  PENDING_FISCAL
+  RETURNED
+  PENDING_TOPUP
+  TOPUP_SCHEDULED
+  COMPLETED
+  CANCELED
+
+  @@map("prepaid_card_topup_status")
+}
+
+enum TopupReturnOrigin {
+  ACCOUNTING
+  FISCAL
+
+  @@map("topup_return_origin")
+}
+
+enum ExpenseFiscalStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+
+  @@map("expense_fiscal_status")
+}
+
+enum ExpenseDocumentType {
+  NFE
+  NFCE
+  NFSE
+  RECIBO
+  OUTRO
+
+  @@map("expense_document_type")
+}
+
+enum FiscalRejectionReason {
+  ILLEGIBLE
+  WRONG_TAKER
+  INVALID_OR_CANCELED
+  AMOUNT_OR_DATE_MISMATCH
+  NOT_ALLOWED_BY_POLICY
+  DUPLICATE
+  OTHER
+
+  @@map("fiscal_rejection_reason")
+}
+
+enum SupplierRegistration {
+  ALREADY_REGISTERED
+  REGISTERED_NOW
+
+  @@map("supplier_registration")
+}
+
+enum AttachmentKind {
+  NOTA_FISCAL
+  SALDO_CARTAO
+  EXTRATO
+  COMPROVANTE_RECARGA
+
+  @@map("attachment_kind")
+}
+
+enum ScheduledMessageStatus {
+  SCHEDULED
+  SENDING
+  SENT
+  FAILED
+  CANCELED
+
+  @@map("scheduled_message_status")
 }
 
 model User {
@@ -87,6 +164,8 @@ model User {
   tokens             UserToken[]
   investmentRequests InvestmentRequest[] @relation("Requester")
   decidedSteps       ApprovalStep[]      @relation("DecidedBy")
+  prepaidCardTopups  PrepaidCardTopup[]  @relation("TopupRequester")
+  attachments        Attachment[]        @relation("AttachmentUploader")
 
   @@map("users")
 }
@@ -137,15 +216,15 @@ model Directorate {
 }
 
 model Area {
-  id              String         @id @default(uuid(7)) @db.Uuid
-  name            String         @unique @db.VarChar(120)
+  id            String         @id @default(uuid(7)) @db.Uuid
+  name          String         @unique @db.VarChar(120)
   // Única área de sistema: Controladoria. Unique garante no banco que só existe uma.
-  systemKey       String?        @unique @map("system_key") @db.VarChar(40)
-  validationKey   ValidationKey? @unique @map("validation_key")
-  directorateId   String?        @map("directorate_id") @db.Uuid
-  isActive        Boolean        @default(true) @map("is_active")
-  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  systemKey     String?        @unique @map("system_key") @db.VarChar(40)
+  validationKey ValidationKey? @unique @map("validation_key")
+  directorateId String?        @map("directorate_id") @db.Uuid
+  isActive      Boolean        @default(true) @map("is_active")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   directorate        Directorate?        @relation(fields: [directorateId], references: [id])
   members            AreaMember[]
@@ -179,8 +258,9 @@ model CostCenter {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  area               Area                @relation(fields: [areaId], references: [id])
-  investmentRequests InvestmentRequest[]
+  area                Area                 @relation(fields: [areaId], references: [id])
+  investmentRequests  InvestmentRequest[]
+  prepaidCardExpenses PrepaidCardExpense[]
 
   @@index([areaId])
   @@map("cost_centers")
@@ -213,10 +293,10 @@ model InvestmentRequest {
   returnIndicators         String[]        @map("return_indicators")
   requiredValidations      ValidationKey[] @map("required_validations")
 
-  isNewProject   Boolean @map("is_new_project")
-  projectName    String? @map("project_name") @db.VarChar(160)
-  accountingItem String  @map("accounting_item") @db.VarChar(40)
-  assetDescription String @map("asset_description") @db.VarChar(160)
+  isNewProject     Boolean @map("is_new_project")
+  projectName      String? @map("project_name") @db.VarChar(160)
+  accountingItem   String  @map("accounting_item") @db.VarChar(40)
+  assetDescription String  @map("asset_description") @db.VarChar(160)
 
   // Consta orçamento = NÃO (caracterização do investimento)
   projectEndEstimate DateTime? @map("project_end_estimate") @db.Date
@@ -331,4 +411,147 @@ model IdempotencyRecord {
   @@unique([userId, key])
   @@index([expiresAt])
   @@map("idempotency_records")
+}
+
+// Anexos genéricos do portal. O dono (owner_type + owner_id) é definido quando o arquivo é vinculado
+// a uma solicitação; antes disso só quem enviou acessa. O conteúdo fica no FileStorage (storage_key).
+model Attachment {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  kind         AttachmentKind
+  ownerType    String?        @map("owner_type") @db.VarChar(40)
+  ownerId      String?        @map("owner_id") @db.Uuid
+  storageKey   String         @unique @map("storage_key") @db.VarChar(200)
+  fileName     String         @map("file_name") @db.VarChar(255)
+  contentType  String         @map("content_type") @db.VarChar(100)
+  size         Int
+  sha256       String         @db.VarChar(64)
+  uploadedById String         @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  // Desvinculado (substituído/removido): o arquivo é mantido para o histórico.
+  detachedAt   DateTime?      @map("detached_at") @db.Timestamptz(3)
+
+  uploadedBy User @relation("AttachmentUploader", fields: [uploadedById], references: [id])
+
+  @@index([ownerType, ownerId])
+  @@index([uploadedById, createdAt])
+  @@map("attachments")
+}
+
+// Solicitação de Recarga de Cartão Pré-pago (prestação de contas do cartão).
+model PrepaidCardTopup {
+  id          String                 @id @default(uuid(7)) @db.Uuid
+  seq         Int                    @unique @default(autoincrement())
+  status      PrepaidCardTopupStatus @default(DRAFT)
+  requesterId String                 @map("requester_id") @db.Uuid
+
+  cardIssuer                   String?   @map("card_issuer") @db.VarChar(60)
+  // Somente os 4 últimos dígitos (minimização de dados do cartão).
+  cardLastDigits               String?   @map("card_last_digits") @db.Char(4)
+  holderName                   String?   @map("holder_name") @db.VarChar(120)
+  holderEmail                  String?   @map("holder_email") @db.VarChar(254)
+  periodStart                  DateTime? @map("period_start") @db.Date
+  periodEnd                    DateTime? @map("period_end") @db.Date
+  requestedAmount              Decimal?  @map("requested_amount") @db.Decimal(15, 2)
+  requestedAmountJustification String?   @map("requested_amount_justification")
+  observations                 String?
+
+  // Etapa Contábil
+  accountingDocument String?   @map("accounting_document") @db.VarChar(40)
+  accountingDate     DateTime? @map("accounting_date") @db.Date
+  accountingNotes    String?   @map("accounting_notes")
+  accountedById      String?   @map("accounted_by_id") @db.Uuid
+  accountedAt        DateTime? @map("accounted_at") @db.Timestamptz(3)
+
+  // Devolução ao solicitante
+  returnReason String?            @map("return_reason")
+  returnedFrom TopupReturnOrigin? @map("returned_from")
+
+  // Etapa Financeiro
+  toppedUpAmount     Decimal?  @map("topped_up_amount") @db.Decimal(15, 2)
+  toppedUpAt         DateTime? @map("topped_up_at") @db.Date
+  topupJustification String?   @map("topup_justification")
+  toppedUpById       String?   @map("topped_up_by_id") @db.Uuid
+
+  submittedAt DateTime? @map("submitted_at") @db.Timestamptz(3)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  requester User                 @relation("TopupRequester", fields: [requesterId], references: [id])
+  expenses  PrepaidCardExpense[]
+
+  @@index([requesterId, id])
+  @@index([status, id])
+  @@map("prepaid_card_topups")
+}
+
+// Uma linha por nota fiscal (mesmas colunas da planilha + campos do Contábil e do Fiscal).
+model PrepaidCardExpense {
+  id               String               @id @default(uuid(7)) @db.Uuid
+  topupId          String               @map("topup_id") @db.Uuid
+  position         Int
+  issueDate        DateTime?            @map("issue_date") @db.Date
+  nfNumber         String?              @map("nf_number") @db.VarChar(20)
+  nfSeries         String?              @map("nf_series") @db.VarChar(5)
+  holderName       String?              @map("holder_name") @db.VarChar(120)
+  amount           Decimal?             @db.Decimal(15, 2)
+  supplierName     String?              @map("supplier_name") @db.VarChar(160)
+  observation      String?              @db.VarChar(500)
+  costCenterId     String?              @map("cost_center_id") @db.Uuid
+  // CNPJ (numérico ou alfanumérico) ou CPF, sem máscara.
+  supplierDocument String?              @map("supplier_document") @db.VarChar(14)
+  documentType     ExpenseDocumentType? @map("document_type")
+  accessKey        String?              @map("access_key") @db.Char(44)
+  category         String?              @db.VarChar(160)
+  description      String?              @db.VarChar(500)
+  attachmentId     String?              @map("attachment_id") @db.Uuid
+
+  accountingAccount String? @map("accounting_account") @db.VarChar(40)
+
+  fiscalStatus          ExpenseFiscalStatus    @default(PENDING) @map("fiscal_status")
+  rejectionReason       FiscalRejectionReason? @map("rejection_reason")
+  rejectionDetail       String?                @map("rejection_detail") @db.VarChar(500)
+  supplierRegistration  SupplierRegistration?  @map("supplier_registration")
+  protheusSupplierCode  String?                @map("protheus_supplier_code") @db.VarChar(20)
+  protheusSupplierStore String?                @map("protheus_supplier_store") @db.VarChar(10)
+  documentTypeConfirmed ExpenseDocumentType?   @map("document_type_confirmed")
+  fiscalDecidedById     String?                @map("fiscal_decided_by_id") @db.Uuid
+  fiscalDecidedAt       DateTime?              @map("fiscal_decided_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  topup      PrepaidCardTopup @relation(fields: [topupId], references: [id], onDelete: Cascade)
+  costCenter CostCenter?      @relation(fields: [costCenterId], references: [id])
+
+  @@index([topupId, position])
+  @@index([supplierDocument, nfNumber])
+  @@index([accessKey])
+  @@index([costCenterId])
+  @@map("prepaid_card_expenses")
+}
+
+// Mensagens com envio programado (processadas pelo worker no horário definido).
+model ScheduledMessage {
+  id            String                 @id @default(uuid(7)) @db.Uuid
+  ownerType     String                 @map("owner_type") @db.VarChar(40)
+  ownerId       String                 @map("owner_id") @db.Uuid
+  status        ScheduledMessageStatus @default(SCHEDULED)
+  sendAt        DateTime               @map("send_at") @db.Timestamptz(3)
+  recipients    String[]
+  ccRecipients  String[]               @map("cc_recipients")
+  subject       String                 @db.VarChar(200)
+  body          String
+  attachmentIds String[]               @map("attachment_ids") @db.Uuid
+  attempts      Int                    @default(0)
+  lockedUntil   DateTime?              @map("locked_until") @db.Timestamptz(3)
+  sentAt        DateTime?              @map("sent_at") @db.Timestamptz(3)
+  lastError     String?                @map("last_error")
+  createdById   String                 @map("created_by_id") @db.Uuid
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, sendAt])
+  @@index([ownerType, ownerId])
+  @@map("scheduled_messages")
 }

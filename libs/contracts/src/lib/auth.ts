@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { SystemAreaKey } from './organization';
 
 export const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
@@ -54,6 +55,8 @@ export interface MeResponse {
   adminRoleExpiresAt: string | null;
   areas: Array<{ id: string; name: string; isControladoria: boolean }>;
   isControladoria: boolean;
+  /** Perfis do portal derivados das áreas de sistema em que o usuário é membro. */
+  systemRoles: SystemAreaKey[];
 }
 
 export interface PublicConfigResponse {
