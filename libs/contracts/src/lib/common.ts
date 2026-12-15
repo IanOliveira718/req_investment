@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const MAX_PAGE_LIMIT = 100;
 export const DEFAULT_PAGE_LIMIT = 20;
 /** Decimal(15, 2): até 13 dígitos inteiros e 2 casas decimais. */
-const MONEY_PATTERN = /^\d{1,13}(\.\d{1,2})?$/;
+export const MONEY_PATTERN = /^\d{1,13}(\.\d{1,2})?$/;
 const NON_ZERO_DIGIT = /[1-9]/;
 
 export const uuidSchema = z.uuid({ error: 'Identificador inválido' });

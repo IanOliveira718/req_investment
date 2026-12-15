@@ -5,6 +5,16 @@ export interface EmailMessage {
   text: string;
   /** Identificador para log (nunca o e-mail do destinatário). */
   template: string;
+  /** Destinatários adicionais (mensagem agendada da recarga: solicitante + portador). */
+  extraTo?: string[];
+  cc?: string[];
+  attachments?: EmailAttachment[];
+}
+
+export interface EmailAttachment {
+  fileName: string;
+  contentType: string;
+  content: Buffer;
 }
 
 /** Port de envio de e-mail. Implementações: SMTP (produção/Mailpit) e mock (arquivos locais). */

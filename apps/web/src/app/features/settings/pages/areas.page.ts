@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, resource, signal, viewChild } from '@angular/core';
-import { form, FormField, readonly } from '@angular/forms/signals';
+import { form, FormField, readonly, validateStandardSchema } from '@angular/forms/signals';
 import {
   AreaDto,
   upsertAreaRequestSchema,
@@ -11,6 +11,8 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { problemMessage } from '../../../core/http/problem';
 import { ToastService } from '../../../core/toast.service';
 import { CheckboxGroup } from '../../../shared/components/checkbox-group';
+import { applyContractLimits } from '../../../shared/forms/contract-limits';
+import { FormFieldShell } from '../../../shared/forms/form-field';
 import { issueMessages } from '../components/audit-entries';
 import { SettingsApi } from '../data-access/settings.api';
 
@@ -25,7 +27,7 @@ interface AreaEditorModel {
 /** Áreas e responsáveis. A Controladoria é obrigatória e não pode ser renomeada nem desativada. */
 @Component({
   selector: 'app-areas-page',
-  imports: [FormField, CheckboxGroup],
+  imports: [FormField, FormFieldShell, CheckboxGroup],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card">
@@ -59,7 +61,7 @@ interface AreaEditorModel {
           <tbody>
             @for (area of areas.value() ?? []; track area.id) {
               <tr>
-                <td data-label="Área"><strong>{{ area.name }}</strong>@if (area.isControladoria) { <span class="badge badge--PENDING_AREAS">Obrigatória</span> }</td>
+                <td data-label="Área"><strong>{{ area.name }}</strong>@if (area.isControladoria) { <span class="badge badge--PENDING_AREAS">Obrigatória</span> } @else if (area.isSystemArea) { <span class="badge badge--PENDING_AREAS">Perfil do portal</span> }</td>
                 <td data-label="Validação">{{ area.validationKey ? validationLabels[area.validationKey] : '—' }}</td>
                 <td data-label="Responsáveis">{{ memberNames(area) }}</td>
                 <td data-label="Situação">{{ area.isActive ? 'Ativa' : 'Inativa' }}</td>
@@ -81,32 +83,29 @@ interface AreaEditorModel {
         <div class="alert alert--error" role="alert"><ul>@for (message of errors(); track message) {<li>{{ message }}</li>}</ul></div>
       }
       <form class="stack" (submit)="save($event)" novalidate>
-        <div class="field">
-          <label for="area-name">Nome<span class="required-mark" aria-hidden="true">*</span></label>
-          <input id="area-name" type="text" [formField]="editorForm.name" />
-        </div>
-        <div class="field">
-          <label for="area-directorate">Diretoria</label>
+        <app-form-field label="Nome" required [hint]="isSystemArea() ? 'Área do sistema: o nome não pode ser alterado.' : ''">
+          <input id="area-name" type="text" autocomplete="off" placeholder="Nome da área" [formField]="editorForm.name" />
+        </app-form-field>
+        <app-form-field label="Diretoria">
           <select id="area-directorate" [formField]="editorForm.directorateId">
             <option value="">Nenhuma</option>
             @for (directorate of directorates.value() ?? []; track directorate.id) {
               <option [value]="directorate.id">{{ directorate.name }}</option>
             }
           </select>
-        </div>
-        @if (!isControladoria()) {
-          <div class="field">
-            <label for="area-validation">Validação do formulário que esta área aprova</label>
+        </app-form-field>
+        @if (!isSystemArea()) {
+          <app-form-field label="Validação do formulário que esta área aprova">
             <select id="area-validation" [formField]="editorForm.validationKey">
               <option value="">Nenhuma</option>
               @for (key of validationKeys; track key) {
                 <option [value]="key">{{ validationLabels[key] }}</option>
               }
             </select>
-          </div>
+          </app-form-field>
         }
         <app-checkbox-group label="Responsáveis pela aprovação" [options]="userLabels()" [formField]="editorForm.memberLabels" />
-        @if (!isControladoria()) {
+        @if (!isSystemArea()) {
           <label class="checkbox"><input type="checkbox" [formField]="editorForm.isActive" /> Área ativa</label>
         }
         <div class="actions">
@@ -133,13 +132,15 @@ export class AreasPage {
   protected readonly editingArea = signal<AreaDto | null>(null);
   protected readonly editor = signal<AreaEditorModel>({ name: '', directorateId: '', validationKey: '', memberLabels: [], isActive: true });
   protected readonly editorForm = form(this.editor, (path) => {
-    // Controladoria é área de sistema: o nome não pode ser alterado.
-    readonly(path.name, () => this.isControladoria());
+    // Áreas de sistema (Controladoria, Contábil, Fiscal, Financeiro): o nome não pode ser alterado.
+    readonly(path.name, () => this.isSystemArea());
+    validateStandardSchema(path.name, upsertAreaRequestSchema.shape.name);
+    applyContractLimits(path, upsertAreaRequestSchema);
   });
   protected readonly errors = signal<string[]>([]);
   protected readonly isSaving = signal(false);
 
-  protected readonly isControladoria = computed(() => this.editingArea()?.isControladoria ?? false);
+  protected readonly isSystemArea = computed(() => this.editingArea()?.isSystemArea ?? false);
   /** Rótulo "Nome <e-mail>" desambigua homônimos. */
   protected readonly userLabels = computed(() => (this.users.value() ?? []).map((user) => `${user.name} <${user.email}>`));
   protected readonly missingValidations = computed(() => {
@@ -163,6 +164,7 @@ export class AreasPage {
         .map((user) => `${user.name} <${user.email}>`),
       isActive: area?.isActive ?? true,
     });
+    this.editorForm().reset();
     this.errors.set([]);
     this.dialog().nativeElement.showModal();
   }

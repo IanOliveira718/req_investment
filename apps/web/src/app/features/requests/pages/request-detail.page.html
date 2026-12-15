@@ -66,6 +66,7 @@
               <label [for]="'comment-' + step.id">Comentário (obrigatório para rejeitar)</label>
               <textarea
                 [id]="'comment-' + step.id"
+                placeholder="Explique o motivo da decisão (opcional ao aprovar)"
                 [formField]="commentsForm.decision"
                 [attr.aria-invalid]="!!commentError()"
                 [attr.aria-describedby]="'comment-error-' + step.id"
@@ -93,7 +94,7 @@
     <p>A solicitação {{ request.code }} será encerrada e a Controladoria será avisada. Esta ação não pode ser desfeita.</p>
     <div class="field">
       <label for="cancel-comment">Motivo (opcional)</label>
-      <textarea id="cancel-comment" class="textarea--small" [formField]="commentsForm.cancel"></textarea>
+      <textarea id="cancel-comment" class="textarea--small" placeholder="Por que a solicitação está sendo cancelada" [formField]="commentsForm.cancel"></textarea>
     </div>
     <div class="actions">
       <button type="button" class="btn btn--secondary" (click)="closeCancelDialog()">Voltar</button>

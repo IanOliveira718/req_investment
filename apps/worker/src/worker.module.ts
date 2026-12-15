@@ -8,9 +8,12 @@ import { FileSystemEmailSender, SmtpEmailSender } from './notifications/email-se
 import { NotificationDirectory } from './notifications/notification-directory';
 import { NotificationHandler } from './notifications/notification-handler';
 import { OutboxRelay } from './outbox/outbox-relay';
+import { ScheduledMessageDispatcher } from './prepaid-card-topups/scheduled-message-dispatcher';
+import { TopupNotificationHandler } from './prepaid-card-topups/topup-notifications';
+import { LocalFileStorage } from './shared/file-storage';
 import { PrismaService } from './shared/prisma.service';
 
-const REDACTED_PATHS = ['*.email', '*.token', '*.password', '*.to'];
+const REDACTED_PATHS = ['*.email', '*.token', '*.password', '*.to', '*.cc', '*.extraTo', '*.recipients'];
 
 @Module({
   imports: [
@@ -33,7 +36,10 @@ const REDACTED_PATHS = ['*.email', '*.token', '*.password', '*.to'];
     PrismaService,
     NotificationDirectory,
     NotificationHandler,
+    TopupNotificationHandler,
     OutboxRelay,
+    ScheduledMessageDispatcher,
+    LocalFileStorage,
     MaintenanceJobs,
     {
       provide: EmailSender,

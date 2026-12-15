@@ -36,6 +36,15 @@ const LOOKUPS: Record<LookupType, string[]> = {
     'Licença de software',
     'Obra / reforma',
   ],
+  EXPENSE_CATEGORY: [
+    'Alimentação',
+    'Combustível',
+    'Hospedagem',
+    'Transporte / pedágio / estacionamento',
+    'Material de escritório',
+    'Manutenção',
+    'Outros',
+  ],
 };
 
 interface AreaSeed {
@@ -62,6 +71,9 @@ const AREAS: AreaSeed[] = [
   { name: 'Área de Projetos', directorate: 'Diretoria de Operações', validationKey: 'AREA_PROJETOS', costCenters: [{ code: '2101', name: 'Escritório de Projetos' }] },
   { name: 'Segurança do Trabalho', directorate: 'Diretoria Industrial', validationKey: 'SEGURANCA', costCenters: [{ code: '3101', name: 'SESMT' }] },
   { name: 'Qualidade', directorate: 'Diretoria Industrial', validationKey: 'QUALIDADE', costCenters: [{ code: '3201', name: 'Garantia da Qualidade' }] },
+  { name: 'Contábil', directorate: 'Diretoria Financeira', validationKey: null, systemKey: 'CONTABIL', costCenters: [] },
+  { name: 'Fiscal', directorate: 'Diretoria Financeira', validationKey: null, systemKey: 'FISCAL', costCenters: [] },
+  { name: 'Financeiro', directorate: 'Diretoria Financeira', validationKey: null, systemKey: 'FINANCEIRO', costCenters: [] },
   {
     name: 'Produção',
     directorate: 'Diretoria Industrial',
@@ -86,6 +98,9 @@ const USERS: UserSeed[] = [
   { name: 'Tiago TI', email: 'ti@example.com', adminRole: 'NONE', areas: ['TI', 'Regulatórios', 'Diretoria de Operações', 'Área de Projetos'] },
   { name: 'Sérgio Segurança', email: 'seguranca@example.com', adminRole: 'NONE', areas: ['Segurança do Trabalho', 'Qualidade'] },
   { name: 'Paula Produção', email: 'solicitante@example.com', adminRole: 'NONE', areas: ['Produção'] },
+  { name: 'Cláudio Contábil', email: 'contabil@example.com', adminRole: 'NONE', areas: ['Contábil'] },
+  { name: 'Fernanda Fiscal', email: 'fiscal@example.com', adminRole: 'NONE', areas: ['Fiscal'] },
+  { name: 'Fábio Financeiro', email: 'financeiro@example.com', adminRole: 'NONE', areas: ['Financeiro'] },
   { name: 'Vera Auditoria', email: 'auditoria@example.com', adminRole: 'VIEWER', areas: [] },
 ];
 

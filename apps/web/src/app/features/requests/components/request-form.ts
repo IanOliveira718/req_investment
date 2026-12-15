@@ -13,6 +13,7 @@ import { Money } from '@reqinv/br-utils';
 import {
   FormOptionsResponse,
   investmentRequestFormSchema,
+  investmentRequestPayloadSchema,
   InvestmentRequestPayload,
   VALIDATION_FIELD_TO_KEY,
   VALIDATION_LABELS,
@@ -21,6 +22,8 @@ import {
 import { CheckboxGroup } from '../../../shared/components/checkbox-group';
 import { CurrencyInput } from '../../../shared/components/currency-input';
 import { FieldError } from '../../../shared/components/field-error';
+import { applyContractLimits } from '../../../shared/forms/contract-limits';
+import { FormFieldShell } from '../../../shared/forms/form-field';
 import { YesNo } from '../../../shared/components/yes-no';
 import { BrlPipe } from '../../../shared/pipes';
 import {
@@ -65,7 +68,7 @@ const FIELD_LABELS: Record<string, string> = {
  */
 @Component({
   selector: 'app-request-form',
-  imports: [FormField, FieldError, YesNo, CheckboxGroup, CurrencyInput, BrlPipe],
+  imports: [FormField, FormFieldShell, FieldError, YesNo, CheckboxGroup, CurrencyInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './request-form.html',
   styleUrl: './request-form.scss',
@@ -83,12 +86,14 @@ export class RequestForm {
   protected readonly validationFields = VALIDATION_FIELDS;
   protected readonly validationLabels = VALIDATION_LABELS;
   protected readonly fieldToKey = VALIDATION_FIELD_TO_KEY;
+  private readonly brl = new BrlPipe();
   protected readonly model = linkedSignal(() => structuredClone(this.initialValue()));
   protected readonly requestForm = form(this.model, (path) => {
     validateStandardSchema(
       path,
       ({ value }) => investmentRequestFormSchema(value().isInBudget2026),
     );
+    applyContractLimits(path, investmentRequestPayloadSchema);
   });
   protected readonly showErrorSummary = signal(false);
 
@@ -125,6 +130,16 @@ export class RequestForm {
     };
   });
 
+  /** "Diferença: R$ 1.000,00 (10%)" exibida abaixo da estimativa atual. */
+  protected readonly budgetDifferenceText = computed(() => {
+    const difference = this.budgetDifference();
+    if (!difference) {
+      return '';
+    }
+    const percent = difference.percent !== null ? ` (${difference.percent}%)` : '';
+    return `Diferença: ${this.brl.transform(difference.amount)}${percent}`;
+  });
+
   constructor() {
     // Cascata do cabeçalho: limpa seleções que deixaram de ser válidas.
     effect(() => {
@@ -137,10 +152,6 @@ export class RequestForm {
         this.model.update((current) => ({ ...current, costCenterId: '' }));
       }
     });
-  }
-
-  protected isInvalid(state: { touched(): boolean; invalid(): boolean }): boolean {
-    return state.touched() && state.invalid();
   }
 
   protected addItem(): void {

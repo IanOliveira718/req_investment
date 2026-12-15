@@ -5,6 +5,7 @@ import type { WorkerEnv } from '../config/env';
 import { EmailSender } from './email.ports';
 import { EmailTemplates, RenderedEmail, TemplateContext } from './email-templates';
 import { NotificationDirectory, Recipient } from './notification-directory';
+import { TOPUP_EVENT_PREFIX, TopupNotificationHandler } from '../prepaid-card-topups/topup-notifications';
 
 const INVITE_TTL_HOURS = 72;
 const RESET_TTL_MINUTES = 30;
@@ -45,6 +46,7 @@ export class NotificationHandler {
   constructor(
     private readonly directory: NotificationDirectory,
     private readonly sender: EmailSender,
+    private readonly topupNotifications: TopupNotificationHandler,
     config: ConfigService<WorkerEnv, true>,
   ) {
     this.baseUrl = config.get('APP_BASE_URL', { infer: true }).replace(/\/$/, '');
@@ -53,6 +55,10 @@ export class NotificationHandler {
   async handle(type: string, rawPayload: unknown, now: Date): Promise<void> {
     if (type === 'identity.password-setup-requested') {
       await this.handlePasswordSetup(passwordSetupSchema.parse(rawPayload), now);
+      return;
+    }
+    if (type.startsWith(TOPUP_EVENT_PREFIX)) {
+      await this.topupNotifications.handle(type, rawPayload);
       return;
     }
     if (!type.startsWith('investment-request.')) {

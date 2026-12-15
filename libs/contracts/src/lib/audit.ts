@@ -9,6 +9,7 @@ export const AUDIT_ENTITY_TYPES = [
   'DIRECTORATE',
   'COST_CENTER',
   'LOOKUP_OPTION',
+  'PREPAID_CARD_TOPUP',
 ] as const;
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
 
@@ -55,4 +56,18 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'cost-center.updated': 'Centro de custo alterado',
   'lookup-option.created': 'Opção criada',
   'lookup-option.updated': 'Opção alterada',
+  'prepaid-card-topup.created': 'Rascunho criado',
+  'prepaid-card-topup.updated': 'Dados alterados pelo solicitante',
+  'prepaid-card-topup.submitted': 'Enviada ao Contábil',
+  'prepaid-card-topup.accounting-concluded': 'Lançamento contábil concluído',
+  'prepaid-card-topup.returned': 'Devolvida ao solicitante',
+  'prepaid-card-topup.fiscal-concluded': 'Análise fiscal concluída',
+  'prepaid-card-topup.topup-registered': 'Recarga efetuada',
+  'prepaid-card-topup.message-scheduled': 'Mensagem agendada',
+  'prepaid-card-topup.message-updated': 'Mensagem alterada',
+  'prepaid-card-topup.message-canceled': 'Mensagem cancelada',
+  'prepaid-card-topup.message-sent': 'Mensagem enviada',
+  'prepaid-card-topup.message-failed': 'Falha no envio da mensagem',
+  'prepaid-card-topup.completed': 'Concluída',
+  'prepaid-card-topup.canceled': 'Cancelada',
 };

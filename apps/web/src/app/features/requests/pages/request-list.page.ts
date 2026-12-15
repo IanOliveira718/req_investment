@@ -5,10 +5,12 @@ import {
   INVESTMENT_REQUEST_STATUS_LABELS,
   INVESTMENT_REQUEST_STATUSES,
   InvestmentRequestStatus,
+  listInvestmentRequestsQuerySchema,
   InvestmentRequestSummaryDto,
 } from '@reqinv/contracts';
 import { problemMessage } from '../../../core/http/problem';
 import { StatusBadge } from '../../../shared/components/status-badge';
+import { applyContractLimits } from '../../../shared/forms/contract-limits';
 import { BrlPipe, DateBrPipe } from '../../../shared/pipes';
 import { RequestsApi } from '../data-access/requests.api';
 
@@ -107,7 +109,7 @@ export class RequestListPage implements OnInit {
   protected readonly statuses = INVESTMENT_REQUEST_STATUSES;
   protected readonly statusLabels = INVESTMENT_REQUEST_STATUS_LABELS;
   protected readonly filters = signal<{ status: InvestmentRequestStatus | ''; search: string }>({ status: '', search: '' });
-  protected readonly filterForm = form(this.filters);
+  protected readonly filterForm = form(this.filters, (path) => applyContractLimits(path, listInvestmentRequestsQuerySchema));
   protected readonly rows = signal<InvestmentRequestSummaryDto[]>([]);
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly isLoading = signal(false);

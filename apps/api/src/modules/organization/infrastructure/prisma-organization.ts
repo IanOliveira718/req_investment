@@ -67,6 +67,7 @@ export class PrismaOrganizationRepository extends OrganizationRepository {
       id: row.id,
       name: row.name,
       isControladoria: row.systemKey === CONTROLADORIA_SYSTEM_KEY,
+      isSystemArea: row.systemKey !== null,
       validationKey: row.validationKey,
       directorateId: row.directorateId,
       isActive: row.isActive,
@@ -183,6 +184,7 @@ export class PrismaOrganizationQueries extends OrganizationQueries {
       id: row.id,
       name: row.name,
       isControladoria: row.systemKey === CONTROLADORIA_SYSTEM_KEY,
+      isSystemArea: row.systemKey !== null,
       validationKey: row.validationKey,
       directorateId: row.directorateId,
       isActive: row.isActive,
@@ -221,7 +223,9 @@ export class PrismaOrganizationQueries extends OrganizationQueries {
         orderBy: { name: 'asc' },
       }),
       this.prisma.area.findMany({
-        where: { isActive: true },
+        // As áreas de sistema do fluxo de recarga (Contábil, Fiscal, Financeiro) não entram no
+        // formulário da Requisição de Investimento, que continua igual ao que era antes do portal.
+        where: { isActive: true, OR: [{ systemKey: null }, { systemKey: CONTROLADORIA_SYSTEM_KEY }] },
         select: { id: true, name: true, directorateId: true, validationKey: true, systemKey: true },
         orderBy: { name: 'asc' },
       }),

@@ -4,6 +4,7 @@ import type { AreaState } from './area';
 export interface StoredArea extends AreaState {
   id: string;
   isControladoria: boolean;
+  isSystemArea: boolean;
 }
 
 export interface StoredDirectorate {

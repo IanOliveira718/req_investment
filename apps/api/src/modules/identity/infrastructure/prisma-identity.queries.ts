@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { CursorPage, ListUsersQuery, MeResponse, UserDto, UserOptionDto } from '@reqinv/contracts';
+import { SYSTEM_AREA_KEYS, type CursorPage, type ListUsersQuery, type MeResponse, type SystemAreaKey, type UserDto, type UserOptionDto } from '@reqinv/contracts';
 import type { AuthUser } from '../../../shared/application/auth-user';
 import { AccessTokenClaims, AuthContextLoader } from '../../../shared/application/security-ports';
 import { Clock } from '../../../shared/domain/clock';
@@ -10,6 +10,10 @@ import { IdentityQueries } from '../application/identity.queries';
 import { User } from '../domain/user';
 
 const CONTROLADORIA_KEY = CONTROLADORIA_SYSTEM_KEY;
+
+function toSystemRoles(systemKeys: Array<string | null>): SystemAreaKey[] {
+  return SYSTEM_AREA_KEYS.filter((key) => systemKeys.includes(key));
+}
 
 const userDtoSelect = {
   id: true,
@@ -78,6 +82,7 @@ export class PrismaIdentityQueries extends IdentityQueries {
       adminRoleExpiresAt: adminRole === 'VIEWER' ? (row.adminRoleExpiresAt?.toISOString() ?? null) : null,
       areas,
       isControladoria: areas.some((area) => area.isControladoria),
+      systemRoles: toSystemRoles(row.memberships.filter(({ area }) => area.isActive).map(({ area }) => area.systemKey)),
     };
   }
 
@@ -160,6 +165,7 @@ export class PrismaAuthContextLoader extends AuthContextLoader {
       adminRole: user.effectiveAdminRole(now),
       areaIds: row.memberships.map(({ area }) => area.id),
       isControladoria: row.memberships.some(({ area }) => area.systemKey === CONTROLADORIA_KEY),
+      systemRoles: toSystemRoles(row.memberships.map(({ area }) => area.systemKey)),
     };
   }
 }

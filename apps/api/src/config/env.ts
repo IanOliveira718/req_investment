@@ -39,6 +39,18 @@ export const apiEnvSchema = z
     TURNSTILE_EXPECTED_HOSTNAME: z.string().default('localhost'),
     PWNED_PASSWORDS_ENABLED: booleanFlag,
     OTEL_ENABLED: booleanFlag,
+    STORAGE_DRIVER: z.enum(['local']).default('local'),
+    STORAGE_LOCAL_DIR: z.string().min(1).default('./tmp/storage'),
+    /** Domínios aceitos nos destinatários da mensagem de recarga (vazio = qualquer domínio). */
+    TOPUP_MESSAGE_ALLOWED_DOMAINS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((domain) => domain.trim().toLowerCase())
+          .filter(Boolean),
+      ),
   })
   .superRefine((env, ctx) => {
     if (env.TURNSTILE_ENABLED && (!env.TURNSTILE_SITE_KEY || !env.TURNSTILE_SECRET_KEY)) {

@@ -13,6 +13,7 @@ const ENTITY_LABELS: Record<AuditEntityType, string> = {
   DIRECTORATE: 'Diretorias',
   COST_CENTER: 'Centros de custo',
   LOOKUP_OPTION: 'Listas do formulário',
+  PREPAID_CARD_TOPUP: 'Recargas de cartão pré-pago',
 };
 
 /** Trilha de auditoria geral (somente leitura para todos os admins). */

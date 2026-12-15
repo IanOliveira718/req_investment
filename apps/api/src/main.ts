@@ -13,6 +13,8 @@ import type { ApiEnv } from './config/env';
 
 const API_PREFIX = 'api/v1';
 const JSON_BODY_LIMIT = '200kb';
+// Upload de anexos (corpo bruto); o limite de negócio (10 MB) é conferido no use case.
+const RAW_BODY_LIMIT = '11mb';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
@@ -22,6 +24,7 @@ async function bootstrap(): Promise<void> {
 
   app.disable('x-powered-by');
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
+  app.useBodyParser('raw', { limit: RAW_BODY_LIMIT, type: 'application/octet-stream' });
   app.use(
     helmet({
       // API só devolve JSON: CSP mínima que bloqueia qualquer conteúdo ativo.

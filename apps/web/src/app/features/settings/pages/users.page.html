@@ -74,32 +74,23 @@
     </div>
   }
   <form class="stack" (submit)="save($event)" novalidate>
-    <div class="field">
-      <label for="user-name">Nome completo<span class="required-mark" aria-hidden="true">*</span></label>
-      <input id="user-name" type="text" [formField]="editorForm.name" />
-    </div>
-    <div class="field">
-      <label for="user-email">E-mail<span class="required-mark" aria-hidden="true">*</span></label>
-      <input id="user-email" type="email" [formField]="editorForm.email" />
-      @if (!editingUser()) {
-        <span class="field__hint">O usuário receberá um convite para definir a senha.</span>
-      }
-    </div>
-    <div class="field">
-      <label for="user-role">Perfil de acesso</label>
+    <app-form-field label="Nome completo" required>
+      <input id="user-name" type="text" autocomplete="off" placeholder="Nome e sobrenome" [formField]="editorForm.name" />
+    </app-form-field>
+    <app-form-field label="E-mail" required [hint]="editingUser() ? 'O e-mail é a identidade de login e não pode ser alterado.' : 'O usuário receberá um convite para definir a senha.'">
+      <input id="user-email" type="email" autocomplete="off" placeholder="nome@empresa.com.br" [formField]="editorForm.email" />
+    </app-form-field>
+    <app-form-field label="Perfil de acesso" hint="Admins de edição gerenciam cadastros; admins de visualização apenas consultam.">
       <select id="user-role" [formField]="editorForm.adminRole">
         @for (role of roles; track role) {
           <option [value]="role">{{ roleLabels[role] }}</option>
         }
       </select>
-      <span class="field__hint">Admins de edição gerenciam cadastros; admins de visualização apenas consultam.</span>
-    </div>
+    </app-form-field>
     @if (editor().adminRole === 'VIEWER') {
-      <div class="field">
-        <label for="user-expiry">Acesso de visualização válido até</label>
+      <app-form-field label="Acesso de visualização válido até" hint="Deixe em branco para acesso definitivo.">
         <input id="user-expiry" type="datetime-local" [formField]="editorForm.adminRoleExpiresAt" />
-        <span class="field__hint">Deixe em branco para acesso definitivo.</span>
-      </div>
+      </app-form-field>
     }
     <app-checkbox-group label="Áreas (responsável por aprovações)" [isMarkedRequired]="false" [options]="areaNames()" [formField]="editorForm.areaNames" />
     @if (editingUser()) {

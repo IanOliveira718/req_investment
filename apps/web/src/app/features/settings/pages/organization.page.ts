@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, resource, signal, viewChild } from '@angular/core';
-import { form, FormField } from '@angular/forms/signals';
+import { form, FormField, validateStandardSchema } from '@angular/forms/signals';
 import {
   CostCenterDto,
   DirectorateDto,
@@ -9,12 +9,14 @@ import {
 import { SessionStore } from '../../../core/auth/session.store';
 import { problemMessage } from '../../../core/http/problem';
 import { ToastService } from '../../../core/toast.service';
+import { applyContractLimits } from '../../../shared/forms/contract-limits';
+import { FormFieldShell } from '../../../shared/forms/form-field';
 import { issueMessages } from '../components/audit-entries';
 import { SettingsApi } from '../data-access/settings.api';
 
 @Component({
   selector: 'app-organization-page',
-  imports: [FormField],
+  imports: [FormField, FormFieldShell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="form-grid">
@@ -76,10 +78,9 @@ import { SettingsApi } from '../data-access/settings.api';
         <div class="alert alert--error" role="alert"><ul>@for (message of errors(); track message) {<li>{{ message }}</li>}</ul></div>
       }
       <form class="stack" (submit)="saveDirectorate($event)" novalidate>
-        <div class="field">
-          <label for="directorate-name">Nome<span class="required-mark" aria-hidden="true">*</span></label>
-          <input id="directorate-name" type="text" [formField]="directorateForm.name" />
-        </div>
+        <app-form-field label="Nome" required>
+          <input id="directorate-name" type="text" autocomplete="off" placeholder="Nome da diretoria" [formField]="directorateForm.name" />
+        </app-form-field>
         <label class="checkbox"><input type="checkbox" [formField]="directorateForm.isActive" /> Ativa</label>
         <div class="actions">
           <button type="button" class="btn btn--secondary" (click)="directorateDialog.close()">Cancelar</button>
@@ -94,23 +95,20 @@ import { SettingsApi } from '../data-access/settings.api';
         <div class="alert alert--error" role="alert"><ul>@for (message of errors(); track message) {<li>{{ message }}</li>}</ul></div>
       }
       <form class="stack" (submit)="saveCostCenter($event)" novalidate>
-        <div class="field">
-          <label for="cc-code">Código<span class="required-mark" aria-hidden="true">*</span></label>
-          <input id="cc-code" type="text" [formField]="costCenterForm.code" />
-        </div>
-        <div class="field">
-          <label for="cc-name">Nome<span class="required-mark" aria-hidden="true">*</span></label>
-          <input id="cc-name" type="text" [formField]="costCenterForm.name" />
-        </div>
-        <div class="field">
-          <label for="cc-area">Área responsável<span class="required-mark" aria-hidden="true">*</span></label>
+        <app-form-field label="Código" required>
+          <input id="cc-code" type="text" autocomplete="off" placeholder="Ex.: 1010" [formField]="costCenterForm.code" />
+        </app-form-field>
+        <app-form-field label="Nome" required>
+          <input id="cc-name" type="text" autocomplete="off" placeholder="Nome do centro de custo" [formField]="costCenterForm.name" />
+        </app-form-field>
+        <app-form-field label="Área responsável" required>
           <select id="cc-area" [formField]="costCenterForm.areaId">
             <option value="">Selecione…</option>
             @for (area of areas.value() ?? []; track area.id) {
               <option [value]="area.id">{{ area.name }}</option>
             }
           </select>
-        </div>
+        </app-form-field>
         <label class="checkbox"><input type="checkbox" [formField]="costCenterForm.isActive" /> Ativo</label>
         <div class="actions">
           <button type="button" class="btn btn--secondary" (click)="costCenterDialog.close()">Cancelar</button>
@@ -135,11 +133,18 @@ export class OrganizationPage {
 
   protected readonly editingDirectorate = signal<DirectorateDto | null>(null);
   protected readonly directorateModel = signal({ name: '', isActive: true });
-  protected readonly directorateForm = form(this.directorateModel);
+  protected readonly directorateForm = form(this.directorateModel, (path) => {
+    validateStandardSchema(path, upsertDirectorateRequestSchema);
+    applyContractLimits(path, upsertDirectorateRequestSchema);
+  });
 
   protected readonly editingCostCenter = signal<CostCenterDto | null>(null);
   protected readonly costCenterModel = signal({ code: '', name: '', areaId: '', isActive: true });
-  protected readonly costCenterForm = form(this.costCenterModel);
+  protected readonly costCenterForm = form(this.costCenterModel, (path) => {
+    validateStandardSchema(path.code, upsertCostCenterRequestSchema.shape.code);
+    validateStandardSchema(path.name, upsertCostCenterRequestSchema.shape.name);
+    applyContractLimits(path, upsertCostCenterRequestSchema);
+  });
 
   protected areaName(areaId: string): string {
     return this.areas.value()?.find((area) => area.id === areaId)?.name ?? '—';
@@ -148,6 +153,7 @@ export class OrganizationPage {
   protected openDirectorate(directorate: DirectorateDto | null): void {
     this.editingDirectorate.set(directorate);
     this.directorateModel.set({ name: directorate?.name ?? '', isActive: directorate?.isActive ?? true });
+    this.directorateForm().reset();
     this.errors.set([]);
     this.directorateDialog().nativeElement.showModal();
   }
@@ -160,6 +166,7 @@ export class OrganizationPage {
       areaId: costCenter?.areaId ?? '',
       isActive: costCenter?.isActive ?? true,
     });
+    this.costCenterForm().reset();
     this.errors.set([]);
     this.costCenterDialog().nativeElement.showModal();
   }

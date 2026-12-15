@@ -26,6 +26,7 @@ function controller(overrides: Partial<AuthUser> = {}): AuthUser {
     adminRole: 'NONE',
     areaIds: [CONTROLADORIA],
     isControladoria: true,
+    systemRoles: [],
     ...overrides,
   };
 }
